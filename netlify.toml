@@ -32,6 +32,14 @@
   status = 200
   force = true
 
+# The site's own icon, so browsers that ask for /favicon.ico (Safari, crawlers)
+# get a cached file instead of Netlify's generated one, which is sent with
+# no-store and can never be revalidated.
+[[headers]]
+  for = "/favicon.ico"
+  [headers.values]
+    cache-control = "public, max-age=31536000"
+
 # /flashcards is the same app bundle, which opens on the flashcards view.
 [[redirects]]
   from = "/flashcards"
