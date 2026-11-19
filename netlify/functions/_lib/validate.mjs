@@ -1,0 +1,116 @@
+const TYPES = new Set(["choice", "tf", "fillblank", "multi", "categorization", "matching"]);
+const ALGOS = new Set(["TextCloseEnough", "TextContainsAnswer"]);
+
+// Returns an array of error strings; empty means valid.
+// Deliberately checks invariants the whole app depends on (unique ids, counts,
+// answer references) and leaves per-type presentation details alone so an
+// unusual but renderable question is not rejected.
+export function validateDoc(doc) {
+  const errors = [];
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) return ["document is not an object"];
+  if (!Array.isArray(doc.units)) errors.push("units must be an array");
+  if (!Array.isArray(doc.quizzes)) errors.push("quizzes must be an array");
+  if (errors.length) return errors;
+  if (doc.units.length === 0) errors.push("units is empty");
+  if (doc.quizzes.length === 0) errors.push("quizzes is empty");
+
+  const unitIds = new Set();
+  const quizIds = new Set();
+  const questionIds = new Set();
+
+  for (const unit of doc.units) {
+    if (!unit || typeof unit !== "object") {
+      errors.push("unit is not an object");
+      continue;
+    }
+    if (typeof unit.id !== "string" || !unit.id) errors.push("unit missing id");
+    else if (unitIds.has(unit.id)) errors.push(`duplicate unit id: ${unit.id}`);
+    else unitIds.add(unit.id);
+    if (!Array.isArray(unit.quizIds)) errors.push(`unit ${unit.id}: quizIds must be an array`);
+  }
+
+  for (const quiz of doc.quizzes) {
+    if (!quiz || typeof quiz !== "object") {
+      errors.push("quiz is not an object");
+      continue;
+    }
+    if (typeof quiz.id !== "string" || !quiz.id) {
+      errors.push("quiz missing id");
+      continue;
+    }
+    if (quizIds.has(quiz.id)) errors.push(`duplicate quiz id: ${quiz.id}`);
+    quizIds.add(quiz.id);
+    if (!Array.isArray(quiz.questions)) {
+      errors.push(`quiz ${quiz.id}: questions must be an array`);
+      continue;
+    }
+    if (typeof quiz.count === "number" && quiz.count !== quiz.questions.length) {
+      errors.push(`quiz ${quiz.id}: count ${quiz.count} does not match ${quiz.questions.length} questions`);
+    }
+    for (const q of quiz.questions) {
+      if (!q || typeof q !== "object") {
+        errors.push(`quiz ${quiz.id}: question is not an object`);
+        continue;
+      }
+      if (typeof q.id !== "string" || !q.id) {
+        errors.push(`quiz ${quiz.id}: question missing id`);
+        continue;
+      }
+      if (questionIds.has(q.id)) errors.push(`duplicate question id: ${q.id}`);
+      questionIds.add(q.id);
+      if (!TYPES.has(q.type)) {
+        errors.push(`question ${q.id}: unknown type ${JSON.stringify(q.type)}`);
+        continue;
+      }
+      if (typeof q.body !== "string" || q.body === "") errors.push(`question ${q.id}: missing body`);
+      if (q.type === "choice" || q.type === "multi") {
+        if (!Array.isArray(q.choices) || q.choices.length < 2) {
+          errors.push(`question ${q.id}: needs at least 2 choices`);
+        } else {
+          const ids = new Set();
+          for (const c of q.choices) {
+            if (!c || typeof c.id !== "string" || !c.id) errors.push(`question ${q.id}: choice missing id`);
+            else if (ids.has(c.id)) errors.push(`question ${q.id}: duplicate choice id ${c.id}`);
+            else ids.add(c.id);
+          }
+          if (q.type === "choice") {
+            if (typeof q.correct !== "string" || !ids.has(q.correct)) {
+              errors.push(`question ${q.id}: correct does not name one of its choices`);
+            }
+          } else {
+            if (!Array.isArray(q.correct)) errors.push(`question ${q.id}: multi correct must be an array`);
+            else {
+              for (const c of q.correct) {
+                if (!ids.has(c)) errors.push(`question ${q.id}: correct names unknown choice ${c}`);
+              }
+            }
+          }
+        }
+      }
+      if (q.type === "tf" && typeof q.correct !== "boolean") {
+        errors.push(`question ${q.id}: tf correct must be a boolean`);
+      }
+      if (q.type === "fillblank") {
+        if (!Array.isArray(q.blanks) || q.blanks.length === 0) {
+          errors.push(`question ${q.id}: fillblank needs blanks`);
+        } else {
+          for (const b of q.blanks) {
+            if (!b || typeof b.id !== "string" || !b.id) errors.push(`question ${q.id}: blank missing id`);
+            if (!b || typeof b.answer !== "string") errors.push(`question ${q.id}: blank missing answer`);
+            if (b && b.algo != null && !ALGOS.has(b.algo)) {
+              errors.push(`question ${q.id}: unknown blank algo ${JSON.stringify(b.algo)}`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  for (const unit of doc.units) {
+    for (const qid of unit.quizIds || []) {
+      if (!quizIds.has(qid)) errors.push(`unit ${unit.id}: references unknown quiz ${qid}`);
+    }
+  }
+
+  return errors;
+}
