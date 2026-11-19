@@ -32,6 +32,13 @@
   status = 200
   force = true
 
+# /flashcards is the same app bundle, which opens on the flashcards view.
+[[redirects]]
+  from = "/flashcards"
+  to = "/index.html"
+  status = 200
+  force = true
+
 # The teacher page itself is gated: unauthenticated requests get 401 and a
 # token form, authenticated requests get index.html with edit mode enabled.
 [[redirects]]
