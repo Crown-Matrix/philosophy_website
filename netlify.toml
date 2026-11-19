@@ -1,0 +1,41 @@
+[build]
+  # Only the two real site files go public. Everything else (functions, .env,
+  # package.json) stays outside the publish root.
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[functions]
+  node_bundler = "esbuild"
+
+# /data.json is served by a Function, not by the static file of the same name.
+# force = true is required: Netlify serves a matching static asset before
+# applying a rewrite, so without it the raw data.json would win and the
+# Function would never run.
+[[redirects]]
+  from = "/data.json"
+  to = "/.netlify/functions/data"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/teacher/api/session"
+  to = "/.netlify/functions/session"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/teacher/api/publish"
+  to = "/.netlify/functions/publish"
+  status = 200
+  force = true
+
+# The teacher page itself is gated: unauthenticated requests get 401 and a
+# token form, authenticated requests get index.html with edit mode enabled.
+[[redirects]]
+  from = "/teacher"
+  to = "/.netlify/functions/teacher"
+  status = 200
+  force = true

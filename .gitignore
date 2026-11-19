@@ -1,0 +1,7 @@
+node_modules/
+.netlify/
+
+# Never commit the Netlify token.
+.env
+.env.*
+!.env.example
