@@ -80,6 +80,10 @@ export function validateDoc(doc) {
           } else {
             if (!Array.isArray(q.correct)) errors.push(`question ${q.id}: multi correct must be an array`);
             else {
+              // An empty list makes the score 0/0 at render time.
+              if (q.correct.length === 0) {
+                errors.push(`question ${q.id}: multi needs at least one correct choice`);
+              }
               for (const c of q.correct) {
                 if (!ids.has(c)) errors.push(`question ${q.id}: correct names unknown choice ${c}`);
               }
@@ -96,10 +100,68 @@ export function validateDoc(doc) {
         } else {
           for (const b of q.blanks) {
             if (!b || typeof b.id !== "string" || !b.id) errors.push(`question ${q.id}: blank missing id`);
-            if (!b || typeof b.answer !== "string") errors.push(`question ${q.id}: blank missing answer`);
+            // An empty answer would match any input (r.includes('') is true).
+            if (!b || typeof b.answer !== "string" || !b.answer.trim()) {
+              errors.push(`question ${q.id}: blank missing answer`);
+            }
             if (b && b.algo != null && !ALGOS.has(b.algo)) {
               errors.push(`question ${q.id}: unknown blank algo ${JSON.stringify(b.algo)}`);
             }
+          }
+        }
+      }
+      // The page maps over these fields directly when rendering and grading,
+      // so a missing or dangling one takes the question down for every student.
+      if (q.type === "matching") {
+        const pairIds = new Set();
+        if (!Array.isArray(q.pairs) || q.pairs.length === 0) {
+          errors.push(`question ${q.id}: matching needs pairs`);
+        } else {
+          for (const p of q.pairs) {
+            if (!p || typeof p.id !== "string" || !p.id) errors.push(`question ${q.id}: pair missing id`);
+            else if (pairIds.has(p.id)) errors.push(`question ${q.id}: duplicate pair id ${p.id}`);
+            else pairIds.add(p.id);
+            if (!p || typeof p.text !== "string" || !p.text.trim()) errors.push(`question ${q.id}: pair missing text`);
+            if (!p || typeof p.answer !== "string" || !p.answer.trim()) errors.push(`question ${q.id}: pair missing answer`);
+          }
+        }
+        if (!Array.isArray(q.answers) || q.answers.length === 0) {
+          errors.push(`question ${q.id}: matching needs answers`);
+        } else {
+          const offered = new Set();
+          for (const a of q.answers) {
+            if (typeof a !== "string" || !a.trim()) errors.push(`question ${q.id}: matching answer must be text`);
+            else offered.add(a);
+          }
+          for (const p of Array.isArray(q.pairs) ? q.pairs : []) {
+            if (p && typeof p.answer === "string" && p.answer && !offered.has(p.answer)) {
+              errors.push(`question ${q.id}: pair ${p.id} answer is not one of the offered answers`);
+            }
+          }
+        }
+      }
+      if (q.type === "categorization") {
+        const catIds = new Set();
+        const itemIds = new Set();
+        if (!Array.isArray(q.categories) || q.categories.length === 0) {
+          errors.push(`question ${q.id}: categorization needs categories`);
+        } else {
+          for (const c of q.categories) {
+            if (!c || typeof c.id !== "string" || !c.id) errors.push(`question ${q.id}: category missing id`);
+            else if (catIds.has(c.id)) errors.push(`question ${q.id}: duplicate category id ${c.id}`);
+            else catIds.add(c.id);
+            if (!c || typeof c.name !== "string" || !c.name.trim()) errors.push(`question ${q.id}: category missing name`);
+          }
+        }
+        if (!Array.isArray(q.items) || q.items.length === 0) {
+          errors.push(`question ${q.id}: categorization needs items`);
+        } else {
+          for (const it of q.items) {
+            if (!it || typeof it.id !== "string" || !it.id) errors.push(`question ${q.id}: item missing id`);
+            else if (itemIds.has(it.id)) errors.push(`question ${q.id}: duplicate item id ${it.id}`);
+            else itemIds.add(it.id);
+            if (!it || typeof it.text !== "string" || !it.text.trim()) errors.push(`question ${q.id}: item missing text`);
+            if (it && it.cat && !catIds.has(it.cat)) errors.push(`question ${q.id}: item ${it.id} names unknown category ${it.cat}`);
           }
         }
       }

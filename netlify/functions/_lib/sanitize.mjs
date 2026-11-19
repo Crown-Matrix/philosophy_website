@@ -28,7 +28,7 @@ export function sanitizeHtmlField(value) {
   return sanitizeHtml(value, OPTIONS);
 }
 
-// The four fields in the data that are rendered through innerHTML.
+// Every field the page renders as HTML.
 export function sanitizeDoc(doc) {
   const out = structuredClone(doc);
   for (const quiz of out.quizzes || []) {
@@ -36,6 +36,15 @@ export function sanitizeDoc(doc) {
       if (typeof q.body === "string") q.body = sanitizeHtmlField(q.body);
       for (const choice of q.choices || []) {
         if (typeof choice.text === "string") choice.text = sanitizeHtmlField(choice.text);
+      }
+      for (const pair of q.pairs || []) {
+        if (typeof pair.text === "string") pair.text = sanitizeHtmlField(pair.text);
+      }
+      for (const item of q.items || []) {
+        if (typeof item.text === "string") item.text = sanitizeHtmlField(item.text);
+      }
+      for (const category of q.categories || []) {
+        if (typeof category.name === "string") category.name = sanitizeHtmlField(category.name);
       }
       if (q.feedback && typeof q.feedback === "object") {
         if (typeof q.feedback.incorrect === "string") {

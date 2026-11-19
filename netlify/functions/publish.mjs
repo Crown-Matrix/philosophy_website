@@ -21,14 +21,24 @@ export default async (req) => {
     return json(400, { error: "invalid JSON body" });
   }
 
-  const errors = validateDoc(body?.doc);
+  // count is derived from the questions, so repair it before validating: a
+  // client that carries a stale count should not be rejected for a field that
+  // the server is about to rewrite anyway.
+  const incoming = body?.doc;
+  if (incoming && Array.isArray(incoming.quizzes)) {
+    for (const quiz of incoming.quizzes) {
+      if (quiz && Array.isArray(quiz.questions)) quiz.count = quiz.questions.length;
+    }
+  }
+
+  const errors = validateDoc(incoming);
   if (errors.length) {
     return json(400, { error: "invalid document", errors: errors.slice(0, 25) });
   }
 
   // Sanitize on the server so nothing unclean can ever reach the store, no
   // matter what the client sent. The page also sanitizes when rendering.
-  const doc = sanitizeDoc(body.doc);
+  const doc = sanitizeDoc(incoming);
   doc.version = 2;
   for (const quiz of doc.quizzes) quiz.count = quiz.questions.length;
 

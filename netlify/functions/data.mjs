@@ -30,8 +30,9 @@ export default async (req) => {
     // The caller already holds this revision. Confirming that costs two
     // headers; the alternative is serializing and shipping the document so the
     // browser can throw it away.
+    // "*" matches any current representation, and this resource always exists.
     const candidates = String(req.headers.get("if-none-match") || "").split(",");
-    if (candidates.some((tag) => bare(tag) === bare(etag))) {
+    if (candidates.some((tag) => bare(tag) === "*" || bare(tag) === bare(etag))) {
       return new Response(null, { status: 304, headers });
     }
 
