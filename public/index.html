@@ -65,7 +65,9 @@ window.__p23loadData = async function () {
     return !!(d && Array.isArray(d.units) && Array.isArray(d.quizzes) && d.quizzes.length);
   };
   try {
-    var res = await fetch('/data.json', {
+    // The editor reads through the edge cache so a publish is never compared
+    // against a revision the shared cache has not dropped yet.
+    var res = await fetch(window.__P23_TEACHER ? '/data.json?fresh=' + Date.now() : '/data.json', {
       // Not 'no-store': that tells the browser to bypass its cache, which made
       // every load pay for the whole document even when /data.json answers 304.
       cache: 'default',
