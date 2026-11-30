@@ -1,10 +1,15 @@
 import { currentUser } from "./_lib/auth.mjs";
 import { readDoc } from "./_lib/store.mjs";
 
+// Header rules in netlify.toml cover the static page; a Function response does
+// not inherit them, so the same protections are set here.
 const PAGE_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "no-store, must-revalidate",
   "x-robots-tag": "noindex, nofollow",
+  "x-frame-options": "DENY",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "same-origin",
 };
 
 // GET /teacher

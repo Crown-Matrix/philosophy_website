@@ -5,7 +5,7 @@
   functions = "netlify/functions"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"
 
 [functions]
   node_bundler = "esbuild"
@@ -39,6 +39,16 @@
   for = "/favicon.ico"
   [headers.values]
     cache-control = "public, max-age=31536000"
+
+# Nothing here is meant to be framed, and the two static files should not be
+# sniffed into another type. Function responses already get nosniff and HSTS
+# from Netlify; this covers the static page as well.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
 
 # /flashcards is the same app bundle, which opens on the flashcards view.
 [[redirects]]
