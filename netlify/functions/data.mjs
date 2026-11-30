@@ -1,4 +1,4 @@
-import { readDoc } from "./_lib/store.mjs";
+import { readDoc, unquote } from "./_lib/store.mjs";
 import { json } from "./_lib/auth.mjs";
 
 // The browser may keep this document but must ask before reusing it, so a
@@ -14,11 +14,6 @@ const FRESH = "private, no-store";
 // Blobs returns ETags already wrapped in quotes, and the edge can hand them
 // back weak (W/"..."), so both sides are compared bare. The client strips the
 // same prefix when it reads the revision out of this response.
-const bare = (v) =>
-  String(v == null ? "" : v)
-    .trim()
-    .replace(/^W\//i, "")
-    .replace(/^"+|"+$/g, "");
 
 // GET /data.json -> the whole document, as JSON, and nothing else.
 export default async (req) => {
@@ -36,7 +31,7 @@ export default async (req) => {
     // browser can throw it away.
     // "*" matches any current representation, and this resource always exists.
     const candidates = String(req.headers.get("if-none-match") || "").split(",");
-    if (candidates.some((tag) => bare(tag) === "*" || bare(tag) === bare(etag))) {
+    if (candidates.some((tag) => unquote(tag) === "*" || unquote(tag) === unquote(etag))) {
       return new Response(null, { status: 304, headers });
     }
 
@@ -45,6 +40,7 @@ export default async (req) => {
       headers: { "content-type": "application/json; charset=utf-8", ...headers },
     });
   } catch (err) {
-    return json(500, { error: "could not read the quiz document", detail: String(err && err.message) });
+    console.error("readDoc failed", err);
+    return json(500, { error: "could not read the quiz document" });
   }
 };

@@ -47,11 +47,10 @@ export function sanitizeDoc(doc) {
         if (typeof category.name === "string") category.name = sanitizeHtmlField(category.name);
       }
       if (q.feedback && typeof q.feedback === "object") {
-        if (typeof q.feedback.incorrect === "string") {
-          q.feedback.incorrect = sanitizeHtmlField(q.feedback.incorrect);
-        }
-        if (typeof q.feedback.neutral === "string") {
-          q.feedback.neutral = sanitizeHtmlField(q.feedback.neutral);
+        for (const field of ["correct", "incorrect", "neutral"]) {
+          if (typeof q.feedback[field] === "string") {
+            q.feedback[field] = sanitizeHtmlField(q.feedback[field]);
+          }
         }
       }
     }

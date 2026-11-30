@@ -44,9 +44,8 @@ export function validateDoc(doc) {
       errors.push(`quiz ${quiz.id}: questions must be an array`);
       continue;
     }
-    if (typeof quiz.count === "number" && quiz.count !== quiz.questions.length) {
-      errors.push(`quiz ${quiz.id}: count ${quiz.count} does not match ${quiz.questions.length} questions`);
-    }
+    // count is derived by the server before validation, so it is not checked
+    // here; a stale count reaches this point already repaired.
     for (const q of quiz.questions) {
       if (!q || typeof q !== "object") {
         errors.push(`quiz ${quiz.id}: question is not an object`);

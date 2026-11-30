@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import { isDeepStrictEqual } from "node:util";
 // _lib -> functions -> netlify -> project root, then the published data.json.
 import seed from "../../../public/data.json";
 
@@ -11,7 +12,7 @@ const KEEP_REVISIONS = 20;
 // through Netlify's edge comes back as a weak tag prefixed with W/. Both are
 // stripped at the boundary so the comparison is always bare hex on both
 // sides; a surviving W/ made every publish look like a conflict.
-const unquote = (v) =>
+export const unquote = (v) =>
   String(v == null ? "" : v)
     .trim()
     .replace(/^W\//i, "")
@@ -66,10 +67,11 @@ export async function writeDoc(doc, baseRev) {
 }
 
 // Reads back what is actually stored and reports whether this write is the one
-// that is live.
+// that is live. Compared structurally: a store that reorders keys would
+// otherwise turn every successful write into a phantom conflict.
 async function confirm(body) {
   const now = await readDoc();
-  if (JSON.stringify(now.doc) !== body) {
+  if (!isDeepStrictEqual(JSON.parse(body), now.doc)) {
     return { conflict: true, rev: now.rev, doc: now.doc };
   }
   await snapshot(store(), now.rev).catch(() => {});

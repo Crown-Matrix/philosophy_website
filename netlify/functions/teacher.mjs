@@ -35,8 +35,9 @@ export default async (req) => {
     const injected = `window.__P23_REV = ${JSON.stringify(rev)};`;
     const marker = "window.__P23_REV = '';";
     if (html.includes(marker)) html = html.replace(marker, injected);
-  } catch {
+  } catch (err) {
     // Leave the page as-is; it still falls back to the ETag on /data.json.
+    console.warn("could not inject the revision", err);
   }
 
   return new Response(html, { status: 200, headers: PAGE_HEADERS });
