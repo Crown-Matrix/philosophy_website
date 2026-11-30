@@ -1,3 +1,6 @@
+// Hardcoded copy of sanitize-html: the functions install no runtime dependencies,
+// and Netlify's runtime cannot require() the ESM-only htmlparser2 that the
+// published package now depends on.
 import sanitizeHtml from "./sanitize-html.cjs";
 
 // The allowlist comes from an audit of all 380 questions in the shipped data:
