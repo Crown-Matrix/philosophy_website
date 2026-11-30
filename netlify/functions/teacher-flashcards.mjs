@@ -55,6 +55,8 @@ function pageHtml(docJson, revJson) {
   input, textarea, select { width:100%; padding:9px 11px; font:14px/1.45 inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:8px; }
   textarea { min-height:76px; resize:vertical; }
   .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .keep { display:inline-flex; align-items:center; gap:7px; margin:0; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--muted); cursor:pointer; user-select:none; }
+  .keep input { width:auto; margin:0; accent-color:var(--accent); cursor:pointer; }
   button { padding:9px 14px; font:600 13px/1 inherit; color:#fff; background:var(--ink); border:0; border-radius:8px; cursor:pointer; }
   button.secondary { background:#fff; color:var(--ink); border:1px solid var(--line); }
   button:disabled { opacity:.5; cursor:default; }
@@ -77,8 +79,8 @@ function pageHtml(docJson, revJson) {
       <h1>Flashcards</h1>
     </div>
     <div style="margin-left:auto;display:flex;gap:16px;font-size:13px">
-      <a href="/teacher">Quiz editor</a>
-      <a href="/flashcards">Student view</a>
+      <a href="/teacher">Go back to regular quiz section</a>
+      <a href="/flashcards">Go back to Student flashcards</a>
     </div>
   </header>
   <p class="sub">Cards here are the flashcard set itself, saved to <code>/flashcards.json</code>. They are not quiz questions: adding one here never touches the quiz data. Front and back accept plain text (blank lines become paragraphs).</p>
@@ -115,6 +117,7 @@ function pageHtml(docJson, revJson) {
       </div>
       <div class="actions">
         <button type="submit">Add card</button>
+        <label class="keep" for="f-keep"><input type="checkbox" id="f-keep" checked> Keep topic &amp; day for the next card</label>
         <span id="status" role="status" aria-live="polite"></span>
       </div>
     </form>
@@ -139,6 +142,13 @@ function pageHtml(docJson, revJson) {
   var rev = window.__FLASH_REV || '';
   var dirty = false;
   var publishing = false;
+  var restored = false;
+
+  // Staged cards belong to the browser, not the server: nothing here is
+  // published yet, so the draft lives in localStorage under one key and is
+  // dropped the moment a publish succeeds. Failure to read or write it (private
+  // mode, quota) must never stop the editor from working.
+  var DRAFT_KEY = 'p23.flashcardDraft';
 
   var list = document.getElementById('list');
   var deckSel = document.getElementById('f-deck');
@@ -148,10 +158,35 @@ function pageHtml(docJson, revJson) {
   var fDay = document.getElementById('f-day');
   var fFront = document.getElementById('f-front');
   var fBack = document.getElementById('f-back');
+  var fKeep = document.getElementById('f-keep');
   var statusEl = document.getElementById('status');
   var countEl = document.getElementById('count');
   var dirtyEl = document.getElementById('dirty');
   var publishBtn = document.getElementById('publish');
+
+  function saveDraft() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ rev: rev, doc: doc, at: Date.now() }));
+    } catch (e) {}
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  }
+
+  function readDraft() {
+    var raw = null;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try {
+      var d = JSON.parse(raw);
+      if (!d || !d.doc || !Array.isArray(d.doc.decks) || !Array.isArray(d.doc.cards)) { clearDraft(); return null; }
+      return d;
+    } catch (e) {
+      clearDraft();
+      return null;
+    }
+  }
 
   function setStatus(msg, kind) {
     statusEl.textContent = msg || '';
@@ -229,6 +264,7 @@ function pageHtml(docJson, revJson) {
       if (!confirm('Delete this card from the set?')) return;
       doc.cards = doc.cards.filter(function (c) { return c.id !== card.id; });
       dirty = true;
+      saveDraft();
       render();
       setStatus('Card removed. Publish to make it live.');
     });
@@ -265,7 +301,7 @@ function pageHtml(docJson, revJson) {
     });
 
     countEl.textContent = doc.cards.length + ' card' + (doc.cards.length === 1 ? '' : 's') + ' in ' + doc.decks.length + ' deck' + (doc.decks.length === 1 ? '' : 's');
-    dirtyEl.textContent = dirty ? 'Unpublished changes' : 'All changes published';
+    dirtyEl.textContent = dirty ? 'Unpublished changes — draft saved in this browser' : 'All changes published';
     publishBtn.disabled = publishing;
   }
 
@@ -298,9 +334,14 @@ function pageHtml(docJson, revJson) {
     dirty = true;
     fFront.value = '';
     fBack.value = '';
-    fTopic.value = '';
-    fDay.value = '';
+    // A batch of cards usually shares one topic/day, so those two fields are
+    // kept unless the toggle is switched off. Front and back always clear.
+    if (!fKeep.checked) {
+      fTopic.value = '';
+      fDay.value = '';
+    }
     fFront.focus();
+    saveDraft();
     render();
     setStatus('Card added. Publish to make it live.');
   });
@@ -321,8 +362,14 @@ function pageHtml(docJson, revJson) {
       });
       if (res.status === 401) { location.href = '/teacher'; return; }
       if (res.status === 409) {
-        setStatus('Someone else published first — reloading…', 'err');
-        setTimeout(function () { location.reload(); }, 1200);
+        // The draft is newer than what is live, so it is kept rather than
+        // discarded. Adopting the server's revision means the next click is
+        // made against current data, and the user decides whether to overwrite.
+        var clash = null;
+        try { clash = await res.json(); } catch (err) {}
+        if (clash && typeof clash.rev === 'string' && clash.rev) rev = clash.rev;
+        saveDraft();
+        setStatus('Someone else published first. Your draft is kept — publish again to put your version live, or reload to discard it.', 'err');
         return;
       }
       if (!res.ok) {
@@ -338,6 +385,7 @@ function pageHtml(docJson, revJson) {
       rev = ok.rev || rev;
       if (ok.doc) doc = ok.doc;
       dirty = false;
+      clearDraft();
       render();
       setStatus('Published. ' + doc.cards.length + ' card' + (doc.cards.length === 1 ? '' : 's') + ' live.', 'ok');
     } catch (err) {
@@ -354,7 +402,24 @@ function pageHtml(docJson, revJson) {
     e.returnValue = '';
   });
 
+  // Restore an unpublished draft from this browser. A draft identical to what
+  // the server already serves is not a draft at all, so it is dropped instead
+  // of marking the editor dirty on every visit.
+  var draft = readDraft();
+  if (draft) {
+    if (JSON.stringify(draft.doc) === JSON.stringify(doc)) {
+      clearDraft();
+    } else {
+      doc = draft.doc;
+      doc.version = 1;
+      if (typeof draft.rev === 'string' && draft.rev) rev = draft.rev;
+      dirty = true;
+      restored = true;
+    }
+  }
+
   render();
+  if (restored) setStatus('Restored the unpublished draft saved in this browser. Publish to make it live.');
 })();
 </script>
 </body></html>`;
