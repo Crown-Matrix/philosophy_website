@@ -20,6 +20,14 @@
   status = 200
   force = true
 
+# The flashcard set is a second document with its own function, so editing
+# cards can never rewrite the quiz data.
+[[redirects]]
+  from = "/flashcards.json"
+  to = "/.netlify/functions/flashcards"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/teacher/api/session"
   to = "/.netlify/functions/session"
@@ -29,6 +37,12 @@
 [[redirects]]
   from = "/teacher/api/publish"
   to = "/.netlify/functions/publish"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/teacher/api/flashcards-publish"
+  to = "/.netlify/functions/flashcards-publish"
   status = 200
   force = true
 
@@ -68,6 +82,15 @@
 [[redirects]]
   from = "/flashcards"
   to = "/index.html"
+  status = 200
+  force = true
+
+# The flashcard editor. More specific than /teacher, so it is listed first:
+# unauthenticated requests get 401 and the same token form, authenticated ones
+# get the card manager page.
+[[redirects]]
+  from = "/teacher/flashcards"
+  to = "/.netlify/functions/teacher-flashcards"
   status = 200
   force = true
 

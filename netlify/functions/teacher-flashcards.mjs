@@ -1,0 +1,361 @@
+import { currentUser } from "./_lib/auth.mjs";
+import { PAGE_HEADERS, tokenPageHtml } from "./_lib/page.mjs";
+import { readFlashcards } from "./_lib/store.mjs";
+
+// GET /teacher/flashcards
+// The flashcard set has its own editor instead of living inside the quiz
+// bundle: cards are inserted by hand, one front/back at a time, and publishing
+// writes /flashcards.json only. That keeps the two documents independent — a
+// card edit can never rewrite the quiz data, and a stale quiz revision cannot
+// block a flashcard publish.
+export default async (req) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return new Response("Method Not Allowed", { status: 405, headers: { allow: "GET, HEAD" } });
+  }
+
+  const user = await currentUser(req);
+  if (!user) return new Response(tokenPageHtml(), { status: 401, headers: PAGE_HEADERS });
+
+  let doc;
+  let rev = "";
+  try {
+    const got = await readFlashcards();
+    doc = got.doc;
+    rev = got.rev;
+  } catch (err) {
+    console.error("readFlashcards failed", err);
+    return new Response("The flashcard document could not be read", { status: 502, headers: PAGE_HEADERS });
+  }
+
+  // The document and its revision are injected rather than fetched: the server
+  // is the only party that knows the blob's real ETag, and handing the page the
+  // revision it is editing is what makes a conflicting publish detectable.
+  // "<" is escaped so no field can close the script tag.
+  const docJson = JSON.stringify(doc).replace(/</g, "\\u003c");
+  return new Response(pageHtml(docJson, JSON.stringify(rev)), { status: 200, headers: PAGE_HEADERS });
+};
+
+function pageHtml(docJson, revJson) {
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards · Teacher</title>
+<style>
+  :root { --ink:#1d1b16; --muted:#5a564c; --line:#d8d3c6; --accent:#c8341c; --paper:#faf9f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { width:min(960px, 94vw); margin:0 auto; padding:32px 0 80px; }
+  header { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
+  h1 { font-size:22px; margin:0; }
+  .kicker { font-size:11px; letter-spacing:0.12em; font-weight:800; color:var(--accent); }
+  .sub { color:var(--muted); font-size:13px; margin:4px 0 22px; max-width:70ch; }
+  a { color:var(--accent); }
+  .panel { background:#fff; border-radius:12px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  label { display:block; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  input, textarea, select { width:100%; padding:9px 11px; font:14px/1.45 inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:8px; }
+  textarea { min-height:76px; resize:vertical; }
+  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  button { padding:9px 14px; font:600 13px/1 inherit; color:#fff; background:var(--ink); border:0; border-radius:8px; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { font-size:13px; font-weight:700; }
+  #status.err { color:#8a2b2b; }
+  #status.ok { color:#27602c; }
+  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:26px 0 8px; }
+  .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:start; padding:11px 0; border-bottom:1px solid var(--line); }
+  .front { font-weight:600; font-size:14px; overflow-wrap:anywhere; }
+  .back { font-size:13px; color:var(--muted); overflow-wrap:anywhere; margin-top:2px; }
+  .meta { font-size:11px; color:var(--muted); margin-top:3px; }
+  .empty { font-size:13px; color:var(--muted); padding:10px 0; }
+  .savebar { position:sticky; bottom:0; margin-top:26px; background:#fff; border:2px solid var(--ink); border-radius:12px; padding:14px 18px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .savebar .spacer { flex:1; }
+</style></head>
+<body><main>
+  <header>
+    <div>
+      <div class="kicker">STUDY MODE · TEACHER</div>
+      <h1>Flashcards</h1>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:16px;font-size:13px">
+      <a href="/teacher">Quiz editor</a>
+      <a href="/flashcards">Student view</a>
+    </div>
+  </header>
+  <p class="sub">Cards here are the flashcard set itself, saved to <code>/flashcards.json</code>. They are not quiz questions: adding one here never touches the quiz data. Front and back accept plain text (blank lines become paragraphs).</p>
+
+  <div class="panel">
+    <form id="add" autocomplete="off">
+      <div class="grid">
+        <div>
+          <label for="f-deck">Deck</label>
+          <select id="f-deck"></select>
+        </div>
+        <div id="newdeck-wrap" hidden>
+          <label for="f-newdeck">New deck name</label>
+          <input id="f-newdeck" maxlength="80" placeholder="e.g. Utilitarianism">
+        </div>
+        <div>
+          <label for="f-topic">Topic</label>
+          <input id="f-topic" maxlength="120" placeholder="e.g. Frankfurt on bullshit">
+        </div>
+        <div>
+          <label for="f-day">Day (optional)</label>
+          <input id="f-day" maxlength="40" placeholder="e.g. Aug 21">
+        </div>
+      </div>
+      <div class="grid" style="margin-top:12px">
+        <div>
+          <label for="f-front">Front</label>
+          <textarea id="f-front" placeholder="The question side"></textarea>
+        </div>
+        <div>
+          <label for="f-back">Back</label>
+          <textarea id="f-back" placeholder="The answer side"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit">Add card</button>
+        <span id="status" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="savebar">
+    <div><strong id="count"></strong><div class="meta" id="dirty"></div></div>
+    <div class="spacer"></div>
+    <button id="publish" type="button">Publish flashcards</button>
+  </div>
+</main>
+
+<script>window.__FLASH_DOC = ${docJson}; window.__FLASH_REV = ${revJson};</script>
+<script>
+(function () {
+  var doc = window.__FLASH_DOC;
+  if (!doc || typeof doc !== 'object') doc = { version:1, decks:[], cards:[] };
+  if (!Array.isArray(doc.decks)) doc.decks = [];
+  if (!Array.isArray(doc.cards)) doc.cards = [];
+  var rev = window.__FLASH_REV || '';
+  var dirty = false;
+  var publishing = false;
+
+  var list = document.getElementById('list');
+  var deckSel = document.getElementById('f-deck');
+  var newWrap = document.getElementById('newdeck-wrap');
+  var newDeck = document.getElementById('f-newdeck');
+  var fTopic = document.getElementById('f-topic');
+  var fDay = document.getElementById('f-day');
+  var fFront = document.getElementById('f-front');
+  var fBack = document.getElementById('f-back');
+  var statusEl = document.getElementById('status');
+  var countEl = document.getElementById('count');
+  var dirtyEl = document.getElementById('dirty');
+  var publishBtn = document.getElementById('publish');
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg || '';
+    statusEl.className = kind || '';
+  }
+
+  function strip(html) {
+    try {
+      return String(new DOMParser().parseFromString(String(html == null ? '' : html), 'text/html').body.textContent || '').trim();
+    } catch (e) {
+      return String(html == null ? '' : html);
+    }
+  }
+
+  // Plain text in, paragraphs out: the same shape the quiz bodies use, so the
+  // card view's sanitizer and renderer treat both documents alike.
+  function toHtml(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) return '';
+    return s.split(/\\n{2,}/).map(function (para) {
+      var safe = para.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return '<p>' + safe.replace(/\\n/g, '<br>') + '</p>';
+    }).join('');
+  }
+
+  function deckName(id) {
+    for (var i = 0; i < doc.decks.length; i++) if (doc.decks[i].id === id) return doc.decks[i].name;
+    return '';
+  }
+
+  function newId(prefix) {
+    return prefix + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  }
+
+  function renderDecks() {
+    var keep = deckSel.value;
+    deckSel.textContent = '';
+    doc.decks.forEach(function (deck) {
+      var o = document.createElement('option');
+      o.value = deck.id;
+      o.textContent = deck.name;
+      deckSel.appendChild(o);
+    });
+    var add = document.createElement('option');
+    add.value = '__new';
+    add.textContent = '+ New deck…';
+    deckSel.appendChild(add);
+    if (keep && (keep === '__new' || doc.decks.some(function (d) { return d.id === keep; }))) deckSel.value = keep;
+    newWrap.hidden = deckSel.value !== '__new';
+  }
+
+  function cardRow(card) {
+    var row = document.createElement('div');
+    row.className = 'row';
+
+    var left = document.createElement('div');
+    var front = document.createElement('div');
+    front.className = 'front';
+    front.textContent = strip(card.front) || '(empty front)';
+    var back = document.createElement('div');
+    back.className = 'back';
+    back.textContent = strip(card.back) || '(empty back)';
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = [card.topic, card.day].filter(Boolean).join(' · ') || 'no topic';
+    left.appendChild(front);
+    left.appendChild(back);
+    left.appendChild(meta);
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'secondary';
+    del.textContent = 'Delete';
+    del.addEventListener('click', function () {
+      if (!confirm('Delete this card from the set?')) return;
+      doc.cards = doc.cards.filter(function (c) { return c.id !== card.id; });
+      dirty = true;
+      render();
+      setStatus('Card removed. Publish to make it live.');
+    });
+
+    row.appendChild(left);
+    row.appendChild(del);
+    return row;
+  }
+
+  function render() {
+    renderDecks();
+    list.textContent = '';
+
+    var groups = doc.decks.map(function (d) {
+      return { id: d.id, name: d.name, cards: doc.cards.filter(function (c) { return c.deckId === d.id; }) };
+    });
+    var loose = doc.cards.filter(function (c) {
+      return !doc.decks.some(function (d) { return d.id === c.deckId; });
+    });
+    if (loose.length) groups.push({ id: '', name: 'Unfiled', cards: loose });
+
+    groups.forEach(function (group) {
+      var h = document.createElement('h2');
+      h.textContent = group.name + ' · ' + group.cards.length;
+      list.appendChild(h);
+      if (!group.cards.length) {
+        var p = document.createElement('div');
+        p.className = 'empty';
+        p.textContent = 'No cards in this deck yet.';
+        list.appendChild(p);
+        return;
+      }
+      group.cards.forEach(function (card) { list.appendChild(cardRow(card)); });
+    });
+
+    countEl.textContent = doc.cards.length + ' card' + (doc.cards.length === 1 ? '' : 's') + ' in ' + doc.decks.length + ' deck' + (doc.decks.length === 1 ? '' : 's');
+    dirtyEl.textContent = dirty ? 'Unpublished changes' : 'All changes published';
+    publishBtn.disabled = publishing;
+  }
+
+  deckSel.addEventListener('change', function () {
+    newWrap.hidden = deckSel.value !== '__new';
+    if (deckSel.value === '__new') newDeck.focus();
+  });
+
+  document.getElementById('add').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var deckId = deckSel.value;
+    if (deckId === '__new') {
+      var name = (newDeck.value || '').trim();
+      if (!name) { setStatus('Name the new deck first.', 'err'); newDeck.focus(); return; }
+      deckId = newId('deck-');
+      doc.decks.push({ id: deckId, name: name });
+      newDeck.value = '';
+    }
+    var front = toHtml(fFront.value);
+    var back = toHtml(fBack.value);
+    if (!front || !back) { setStatus('A card needs both a front and a back.', 'err'); return; }
+    doc.cards.push({
+      id: newId('fc-'),
+      deckId: deckId,
+      topic: (fTopic.value || '').trim(),
+      day: (fDay.value || '').trim(),
+      front: front,
+      back: back,
+    });
+    dirty = true;
+    fFront.value = '';
+    fBack.value = '';
+    fTopic.value = '';
+    fDay.value = '';
+    fFront.focus();
+    render();
+    setStatus('Card added. Publish to make it live.');
+  });
+
+  publishBtn.addEventListener('click', publish);
+
+  async function publish() {
+    if (publishing) return;
+    publishing = true;
+    render();
+    setStatus('Publishing…');
+    try {
+      var res = await fetch('/teacher/api/flashcards-publish', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ doc: doc, baseRev: rev }),
+      });
+      if (res.status === 401) { location.href = '/teacher'; return; }
+      if (res.status === 409) {
+        setStatus('Someone else published first — reloading…', 'err');
+        setTimeout(function () { location.reload(); }, 1200);
+        return;
+      }
+      if (!res.ok) {
+        var msg = 'Publish failed (' + res.status + ')';
+        try {
+          var bad = await res.json();
+          msg = 'Publish failed: ' + (bad.error || ((bad.errors || [])[0] || res.status));
+        } catch (err) {}
+        setStatus(msg, 'err');
+        return;
+      }
+      var ok = await res.json();
+      rev = ok.rev || rev;
+      if (ok.doc) doc = ok.doc;
+      dirty = false;
+      render();
+      setStatus('Published. ' + doc.cards.length + ' card' + (doc.cards.length === 1 ? '' : 's') + ' live.', 'ok');
+    } catch (err) {
+      setStatus('Publish failed: ' + err.message, 'err');
+    } finally {
+      publishing = false;
+      render();
+    }
+  }
+
+  window.addEventListener('beforeunload', function (e) {
+    if (!dirty) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
+  render();
+})();
+</script>
+</body></html>`;
+}
