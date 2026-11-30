@@ -1,0 +1,17 @@
+Obviously, we'd still use JSON, but the difference is that the JSON will be stored in a host instead of hardcoded inside the html file.
+In Netlify you would have two files side by side, the index.html and the data.json, the index.html will be able to read-only the data.json as well as upload to it(secured with your Netlify token, same as before). This allows teacher mode to upload its changes directly to the hosting without relying on the client to have a working version.
+
+On page load, the served JSON will be downloaded in memory and then used globally by whichever feature the student is using.
+
+This version also addresses flaw #3 in the security report from earlier and is reworking the system that flaw #1 comes from meaning it can be fixed in the same update.
+
+The potential fix for #1 is as follows:
+To avoid needing any client-side password checking but still keeping teacher edits easy to use:
+Two endpoints
+
+Root level GET is still index.html for the students that fetches json.data (read-only requires no auth)
+
+But ./teacher is a different html page called teacher.html which should be identical to index.html except the native integration of an edit mode.
+This html assumes you are already authenticated. And uses no-store caching headers for everything
+This endpoint should require an authentication cookie to GET, likely the Netlify account token. Returning status code 401 on non authenticated attempts. To prioritize teacher easy-to-use, a basic html "provide Netlify account token" page which places the token into your cookies and then reattempts the GET fetch.
+Teacher page should be a superset of the student version, giving editing abilities and an button to upload changes which will upload the entirety of the new data.json for any question removing/adding/modifying.
