@@ -182,18 +182,19 @@
 <header class="top">
   <div class="wrap">
     <p class="kicker">Codebase map · PHIL 2300 practice quizzes</p>
-    <h1>The site is four functions, one page, and one document.</h1>
+    <h1>The site is seven functions, one page, and two documents.</h1>
     <p class="dek">
       Everything students see is a single pre-bundled <code>index.html</code>. Everything that changes is a JSON
-      document that lives in Netlify Blobs and is read or written by four small Functions. <code>setup.sh</code>
-      is the only script a human runs; the rest are HTTP handlers or modules they import. This page maps who calls
-      what, which file imports which, and what each script is for.
+      document that lives in Netlify Blobs: the quiz document and, separately, the flashcard document. Each is read
+      and written by its own small Functions. <code>setup.sh</code> is the only script a human runs; the rest are
+      HTTP handlers or modules they import. This page maps who calls what, which file imports which, and what each
+      script is for.
     </p>
     <div class="meta">
-      <span>commit 9796d64</span>
-      <span>4 functions</span>
-      <span>5 shared modules</span>
-      <span>5 routes</span>
+      <span>working tree · Nov 30, 2026</span>
+      <span>7 functions</span>
+      <span>7 shared modules</span>
+      <span>8 routes</span>
       <span>1 runtime dependency</span>
       <span>0 build steps for the SPA</span>
     </div>
@@ -217,8 +218,9 @@
   <section id="map">
     <div class="sec-head"><span class="num">01</span><h2>System map — who talks to what</h2></div>
     <p class="lede">
-      Left to right: the people, the edge that routes their requests, the code that answers, and the two places
-      state lives. Hover a box to isolate its connections.
+      Left to right: the people, the edge that routes their requests, the seven handlers that answer, and where
+      state lives. The quiz track and the card track sit in the same column of code but never share a handler, a
+      Blobs key or a revision. Hover a box to isolate its connections.
     </p>
     <div class="legend">
       <span class="key"><i class="dot browser"></i> static page</span>
@@ -229,9 +231,9 @@
     </div>
 
     <div class="panel scroll">
-      <svg class="map" viewBox="0 0 1120 640" role="img" aria-labelledby="mapTitle mapDesc">
-        <title id="mapTitle">Runtime map: browsers, Netlify edge, functions, Blobs and the Netlify API</title>
-        <desc id="mapDesc">Students request the page and data.json through the edge. The teacher requests /teacher and the two /teacher/api endpoints. The edge serves index.html statically and rewrites the other paths to data.mjs, teacher.mjs, session.mjs and publish.mjs. Those read and write Netlify Blobs, and the auth module verifies tokens with api.netlify.com.</desc>
+      <svg class="map" viewBox="0 0 1120 820" role="img" aria-labelledby="mapTitle mapDesc">
+        <title id="mapTitle">Runtime map: browsers, Netlify edge, seven functions, two documents, Blobs and the Netlify API</title>
+        <desc id="mapDesc">Students request the page, /data.json and /flashcards.json through the edge. The teacher requests /teacher, /teacher/flashcards and the three /teacher/api endpoints. The edge serves index.html statically and rewrites the other paths to data.mjs, teacher.mjs, teacher-flashcards.mjs, session.mjs, publish.mjs, flashcards.mjs and flashcards-publish.mjs. Those read and write one Blobs store under two keys, and the auth module verifies tokens with api.netlify.com.</desc>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" fill="#a8a29a"></path>
@@ -245,151 +247,194 @@
 
         <!-- actors -->
         <g class="node actor" data-id="student">
-          <rect class="box" x="20" y="88" width="180" height="96" rx="11"></rect>
-          <text class="t" x="34" y="114">Student browser</text>
-          <text class="s" x="34" y="134">GET /</text>
-          <text class="s" x="34" y="150">GET /flashcards</text>
-          <text class="s" x="34" y="166">then GET /data.json</text>
+          <rect class="box" x="20" y="72" width="180" height="100" rx="11"></rect>
+          <text class="t" x="34" y="98">Student browser</text>
+          <text class="s" x="34" y="118">GET /</text>
+          <text class="s" x="34" y="134">GET /flashcards</text>
+          <text class="s" x="34" y="150">then both documents</text>
         </g>
 
         <g class="node actor" data-id="teacher">
-          <rect class="box" x="20" y="262" width="180" height="132" rx="11"></rect>
-          <text class="t" x="34" y="288">Teacher browser</text>
-          <text class="s" x="34" y="308">GET /teacher</text>
-          <text class="s" x="34" y="324">POST /teacher/api/session</text>
-          <text class="s" x="34" y="340">POST /teacher/api/publish</text>
-          <text class="s" x="34" y="362">cookie: p23_pat</text>
-          <text class="s" x="34" y="378">edits + “Publish to site”</text>
+          <rect class="box" x="20" y="440" width="180" height="150" rx="11"></rect>
+          <text class="t" x="34" y="466">Teacher browser</text>
+          <text class="s" x="34" y="486">GET /teacher</text>
+          <text class="s" x="34" y="502">GET /teacher/flashcards</text>
+          <text class="s" x="34" y="518">POST /teacher/api/session</text>
+          <text class="s" x="34" y="534">POST /teacher/api/publish</text>
+          <text class="s" x="34" y="550">POST …/flashcards-publish</text>
+          <text class="s" x="34" y="572">cookie: p23_pat</text>
         </g>
 
         <!-- edge -->
         <g class="node edge" data-id="edge">
-          <rect class="box" x="290" y="44" width="70" height="540" rx="13"></rect>
-          <text class="band-label" x="325" y="314" transform="rotate(-90 325 314)" text-anchor="middle">NETLIFY EDGE · netlify.toml</text>
+          <rect class="box" x="290" y="44" width="70" height="720" rx="13"></rect>
+          <text class="band-label" x="325" y="404" transform="rotate(-90 325 404)" text-anchor="middle">NETLIFY EDGE · netlify.toml</text>
         </g>
 
-        <!-- page -->
-        <g class="node page" data-id="index">
-          <rect class="box" x="480" y="74" width="230" height="92" rx="10"></rect>
-          <text class="t" x="494" y="99">public/index.html</text>
-          <text class="s" x="494" y="119">SPA shell + pre-bundled app</text>
-          <text class="s" x="494" y="135">348 KB · React runtime inline</text>
-          <text class="s" x="494" y="151">loads /data.json into QUIZ_DATA</text>
-        </g>
-
-        <!-- functions -->
+        <!-- functions, quiz track then card track -->
         <g class="node fn" data-id="data">
-          <rect class="box" x="480" y="196" width="230" height="72" rx="10"></rect>
-          <text class="t" x="494" y="221">data.mjs</text>
-          <text class="s" x="494" y="240">GET, HEAD /data.json</text>
-          <text class="s" x="494" y="256">ETag → 200 or 304</text>
+          <rect class="box" x="480" y="72" width="230" height="66" rx="10"></rect>
+          <text class="t" x="494" y="97">data.mjs</text>
+          <text class="s" x="494" y="116">GET, HEAD /data.json</text>
+          <text class="s" x="494" y="131">ETag → 200 or 304</text>
         </g>
 
         <g class="node fn" data-id="teacherfn">
-          <rect class="box" x="480" y="296" width="230" height="72" rx="10"></rect>
-          <text class="t" x="494" y="321">teacher.mjs</text>
-          <text class="s" x="494" y="340">GET, HEAD /teacher</text>
-          <text class="s" x="494" y="356">401 sign-in page, else app</text>
+          <rect class="box" x="480" y="154" width="230" height="66" rx="10"></rect>
+          <text class="t" x="494" y="179">teacher.mjs</text>
+          <text class="s" x="494" y="198">GET, HEAD /teacher</text>
+          <text class="s" x="494" y="213">401 sign-in page, else app</text>
         </g>
 
         <g class="node fn" data-id="sessionfn">
-          <rect class="box" x="480" y="398" width="230" height="72" rx="10"></rect>
-          <text class="t" x="494" y="423">session.mjs</text>
-          <text class="s" x="494" y="442">POST, DELETE /teacher/api/session</text>
-          <text class="s" x="494" y="458">sets HttpOnly cookie</text>
+          <rect class="box" x="480" y="236" width="230" height="66" rx="10"></rect>
+          <text class="t" x="494" y="261">session.mjs</text>
+          <text class="s" x="494" y="280">POST, DELETE</text>
+          <text class="s" x="494" y="295">/teacher/api/session · cookie</text>
         </g>
 
         <g class="node fn" data-id="publishfn">
-          <rect class="box" x="480" y="498" width="230" height="72" rx="10"></rect>
-          <text class="t" x="494" y="523">publish.mjs</text>
-          <text class="s" x="494" y="542">POST /teacher/api/publish</text>
-          <text class="s" x="494" y="558">sanitize → validate → write</text>
+          <rect class="box" x="480" y="318" width="230" height="66" rx="10"></rect>
+          <text class="t" x="494" y="343">publish.mjs</text>
+          <text class="s" x="494" y="362">POST /teacher/api/publish</text>
+          <text class="s" x="494" y="377">sanitize → validate → write</text>
         </g>
 
-        <!-- seed -->
+        <g class="node fn" data-id="flashread">
+          <rect class="box" x="480" y="400" width="230" height="66" rx="10"></rect>
+          <text class="t" x="494" y="425">flashcards.mjs</text>
+          <text class="s" x="494" y="444">GET, HEAD /flashcards.json</text>
+          <text class="s" x="494" y="459">ETag → 200 or 304</text>
+        </g>
+
+        <g class="node fn" data-id="flashteacher">
+          <rect class="box" x="480" y="482" width="230" height="66" rx="10"></rect>
+          <text class="t" x="494" y="507">teacher-flashcards.mjs</text>
+          <text class="s" x="494" y="526">GET /teacher/flashcards</text>
+          <text class="s" x="494" y="541">401 sign-in page, else editor</text>
+        </g>
+
+        <g class="node fn" data-id="flashpublish">
+          <rect class="box" x="480" y="564" width="230" height="66" rx="10"></rect>
+          <text class="t" x="494" y="589">flashcards-publish.mjs</text>
+          <text class="s" x="494" y="608">POST /teacher/api/</text>
+          <text class="s" x="494" y="623">flashcards-publish</text>
+        </g>
+
+        <!-- seeds -->
         <g class="node seed" data-id="seed">
-          <rect class="box" x="830" y="60" width="260" height="80" rx="10"></rect>
-          <text class="t" x="844" y="85">public/data.json</text>
-          <text class="s" x="844" y="104">seed · 4 units, 35 quizzes, 380 questions</text>
-          <text class="s" x="844" y="120">imported at build time by store.mjs</text>
+          <rect class="box" x="830" y="60" width="260" height="72" rx="10"></rect>
+          <text class="t" x="844" y="84">public/data.json</text>
+          <text class="s" x="844" y="103">seed · 4 units, 35 quizzes</text>
+          <text class="s" x="844" y="119">imported at build time by store.mjs</text>
+        </g>
+
+        <g class="node seed" data-id="flashseed">
+          <rect class="box" x="830" y="144" width="260" height="72" rx="10"></rect>
+          <text class="t" x="844" y="168">public/flashcards.json</text>
+          <text class="s" x="844" y="187">seed · 4 decks, 0 cards</text>
+          <text class="s" x="844" y="203">imported at build time by store.mjs</text>
         </g>
 
         <!-- blobs -->
         <g class="node storage" data-id="blobs">
-          <rect class="box" x="830" y="180" width="260" height="140" rx="10"></rect>
-          <text class="t" x="844" y="205">Netlify Blobs</text>
-          <text class="s" x="844" y="225">store “quizstore” · key “data”</text>
-          <text class="s" x="844" y="241">strong consistency</text>
-          <text class="s" x="844" y="257">rev = blob ETag</text>
-          <text class="s" x="844" y="273">20 revision snapshots kept</text>
-          <text class="s" x="844" y="295">the live document after publish</text>
+          <rect class="box" x="830" y="228" width="260" height="180" rx="10"></rect>
+          <text class="t" x="844" y="253">Netlify Blobs</text>
+          <text class="s" x="844" y="273">store “quizstore”</text>
+          <text class="s" x="844" y="289">key “data” → quiz document</text>
+          <text class="s" x="844" y="305">key “flashcards” → card set</text>
+          <text class="s" x="844" y="321">strong consistency · rev = ETag</text>
+          <text class="s" x="844" y="337">rev/ and rev-fc/ snapshots, 20 each</text>
+          <text class="s" x="844" y="359">the live documents after publish</text>
+          <text class="s" x="844" y="381">two keys, one conflict model</text>
         </g>
 
         <!-- netlify api -->
         <g class="node api" data-id="api">
-          <rect class="box" x="830" y="410" width="260" height="90" rx="10"></rect>
-          <text class="t" x="844" y="435">api.netlify.com</text>
-          <text class="s" x="844" y="454">GET /user</text>
-          <text class="s" x="844" y="470">GET /sites/$SITE_ID</text>
-          <text class="s" x="844" y="486">also checked by teacher + publish</text>
+          <rect class="box" x="830" y="444" width="260" height="84" rx="10"></rect>
+          <text class="t" x="844" y="469">api.netlify.com</text>
+          <text class="s" x="844" y="488">GET /user</text>
+          <text class="s" x="844" y="504">GET /sites/$SITE_ID</text>
+          <text class="s" x="844" y="520">also checked by the teacher pages</text>
         </g>
 
-        <!-- edges -->
-        <path class="edge" data-a="student" data-b="edge" d="M200,136 H286"></path>
-        <path class="edge" data-a="teacher" data-b="edge" d="M200,328 H286"></path>
+        <!-- edges: people to edge -->
+        <path class="edge" data-a="student" data-b="edge" d="M200,122 H286"></path>
+        <path class="edge" data-a="teacher" data-b="edge" d="M200,515 H286"></path>
 
-        <path class="edge" data-a="edge" data-b="index" d="M360,128 C404,128 438,120 476,120"></path>
-        <text class="elabel" x="366" y="117">static</text>
+        <!-- edges: edge to each function -->
+        <path class="edge" data-a="edge" data-b="data" d="M360,105 C404,105 438,105 476,105"></path>
+        <text class="elabel" x="366" y="95">rewrite</text>
 
-        <path class="edge" data-a="edge" data-b="data" d="M360,196 C404,196 438,228 476,228"></path>
-        <text class="elabel" x="366" y="186">rewrite</text>
+        <path class="edge" data-a="edge" data-b="teacherfn" d="M360,187 C404,187 438,187 476,187"></path>
+        <text class="elabel" x="366" y="177">rewrite</text>
 
-        <path class="edge" data-a="edge" data-b="teacherfn" d="M360,286 C404,286 438,328 476,328"></path>
-        <text class="elabel" x="366" y="306">rewrite</text>
+        <path class="edge" data-a="edge" data-b="sessionfn" d="M360,269 C404,269 438,269 476,269"></path>
+        <text class="elabel" x="366" y="259">rewrite</text>
 
-        <path class="edge" data-a="edge" data-b="sessionfn" d="M360,362 C404,362 438,430 476,430"></path>
-        <text class="elabel" x="366" y="380">rewrite</text>
+        <path class="edge" data-a="edge" data-b="publishfn" d="M360,351 C404,351 438,351 476,351"></path>
+        <text class="elabel" x="366" y="341">rewrite</text>
 
-        <path class="edge" data-a="edge" data-b="publishfn" d="M360,430 C404,430 438,530 476,530"></path>
-        <text class="elabel" x="366" y="448">rewrite</text>
+        <path class="edge" data-a="edge" data-b="flashread" d="M360,433 C404,433 438,433 476,433"></path>
+        <text class="elabel" x="366" y="423">rewrite</text>
 
-        <path class="edge" data-a="data" data-b="blobs" d="M710,228 C760,228 788,214 826,214"></path>
-        <text class="elabel" x="726" y="206">readDoc</text>
+        <path class="edge" data-a="edge" data-b="flashteacher" d="M360,515 C404,515 438,515 476,515"></path>
+        <text class="elabel" x="366" y="505">rewrite</text>
 
-        <path class="edge" data-a="teacherfn" data-b="blobs" d="M710,328 C760,328 790,256 826,256"></path>
-        <text class="elabel" x="726" y="292">readDoc</text>
+        <path class="edge" data-a="edge" data-b="flashpublish" d="M360,597 C404,597 438,597 476,597"></path>
+        <text class="elabel" x="366" y="587">rewrite</text>
 
-        <path class="edge" data-a="publishfn" data-b="blobs" d="M710,530 C772,530 792,306 826,306"></path>
-        <text class="elabel" x="720" y="488">writeDoc</text>
+        <!-- edges: functions to state -->
+        <path class="edge" data-a="data" data-b="blobs" d="M710,105 C770,105 795,255 826,265"></path>
+        <text class="elabel" x="726" y="150">readDoc</text>
 
-        <path class="edge dash" data-a="seed" data-b="blobs" d="M960,140 V176"></path>
-        <text class="elabel" x="968" y="164">if empty</text>
+        <path class="edge" data-a="teacherfn" data-b="blobs" d="M710,187 C770,187 792,235 826,240"></path>
+        <text class="elabel" x="726" y="215">readDoc</text>
 
-        <path class="edge" data-a="sessionfn" data-b="api" d="M710,430 C760,430 790,452 826,452"></path>
-        <text class="elabel" x="726" y="420">verify</text>
+        <path class="edge" data-a="publishfn" data-b="blobs" d="M710,351 C772,351 795,330 826,330"></path>
+        <text class="elabel" x="726" y="340">writeDoc</text>
+
+        <path class="edge" data-a="flashread" data-b="blobs" d="M710,433 C770,433 792,355 826,350"></path>
+        <text class="elabel" x="726" y="398">readFlashcards</text>
+
+        <path class="edge" data-a="flashteacher" data-b="blobs" d="M710,515 C775,515 795,380 826,375"></path>
+        <text class="elabel" x="726" y="470">readFlashcards</text>
+
+        <path class="edge" data-a="flashpublish" data-b="blobs" d="M710,597 C780,597 795,395 826,395"></path>
+        <text class="elabel" x="726" y="560">writeFlashcards</text>
+
+        <path class="edge" data-a="sessionfn" data-b="api" d="M710,269 C780,269 795,470 826,470"></path>
+        <text class="elabel" x="726" y="300">verify</text>
+
+        <path class="edge dash" data-a="seed" data-b="blobs" d="M940,132 V224"></path>
+        <text class="elabel" x="948" y="180">if empty</text>
+        <path class="edge dash" data-a="flashseed" data-b="blobs" d="M1010,216 V224"></path>
 
         <g class="node" data-id="legendnote" style="pointer-events:none">
-          <text class="note" x="20" y="600">No build step serves the app: index.html is already a compiled artifact, checked into the repo.</text>
-          <text class="note" x="20" y="618">public/data.json is both a deploy file and a build-time import — but /data.json is always answered by data.mjs.</text>
+          <text class="note" x="20" y="770">One function per endpoint, one Blobs key per document: the card track and the quiz track never share a handler or a revision.</text>
+          <text class="note" x="20" y="790">No build step serves the app: index.html is already a compiled artifact. Both seed JSON files are build-time imports and deploy files; a function answers both URLs.</text>
         </g>
       </svg>
     </div>
 
     <p class="lede" style="margin-top:16px">
       <strong>Routes, exactly.</strong> <code>netlify.toml</code> is the only thing deciding which path becomes which
-      script. <code>force = true</code> matters: without it the static <code>data.json</code> would win over the
-      function.
+      script. <code>force = true</code> matters: without it the static <code>data.json</code> or <code>flashcards.json</code>
+      would win over the function.
     </p>
     <div class="tablewrap">
       <table>
         <thead><tr><th>Public path</th><th>Answered by</th><th>Why</th></tr></thead>
         <tbody>
           <tr><td class="file">/</td><td class="file">public/index.html</td><td>Static file; no function involved.</td></tr>
-          <tr><td class="file">/flashcards</td><td class="file">redirect → /index.html</td><td>Same bundle; the app opens the flashcard view itself.</td></tr>
+          <tr><td class="file">/flashcards</td><td class="file">redirect → /index.html</td><td>Same bundle; the app opens the card view and loads <code>/flashcards.json</code>.</td></tr>
           <tr><td class="file">/data.json</td><td class="file">data.mjs</td><td>Rewrite with <code>force</code> beats the static seed file of the same name.</td></tr>
+          <tr><td class="file">/flashcards.json</td><td class="file">flashcards/flashcards.mjs</td><td>The second document, with its own function; same <code>force</code> rule as <code>/data.json</code>.</td></tr>
           <tr><td class="file">/teacher</td><td class="file">teacher.mjs</td><td>401 with a token form, or the app with edit mode and the revision injected.</td></tr>
+          <tr><td class="file">/teacher/flashcards</td><td class="file">teacher-flashcards.mjs</td><td>401 with the same token form, or the card editor with the document and revision injected.</td></tr>
           <tr><td class="file">/teacher/api/session</td><td class="file">session.mjs</td><td>POST to sign in, DELETE to clear the cookie.</td></tr>
-          <tr><td class="file">/teacher/api/publish</td><td class="file">publish.mjs</td><td>POST the whole document plus the revision it was based on.</td></tr>
+          <tr><td class="file">/teacher/api/publish</td><td class="file">publish.mjs</td><td>POST the whole quiz document plus the revision it was based on.</td></tr>
+          <tr><td class="file">/teacher/api/flashcards-publish</td><td class="file">flashcards-publish/flashcards-publish.mjs</td><td>POST the whole card document plus the revision it was based on.</td></tr>
         </tbody>
       </table>
     </div>
@@ -399,14 +444,14 @@
   <section id="imports">
     <div class="sec-head"><span class="num">02</span><h2>Import graph — which script uses which</h2></div>
     <p class="lede">
-      Only real <code>import</code>/<code>require</code> statements (solid) and the one runtime call to Netlify's API
-      (dashed). Netlify never imports the four entry files from each other; each is an independent handler. The
-      shared work lives in <code>_lib/</code>.
+      Entries import downward only — shared modules in <code>_lib/</code>, then packages, seed files, and the one
+      runtime call to Netlify's API (the label, not an arrow, marks the exception). No entry imports another entry,
+      and both documents flow through the same <code>store</code> module.
     </p>
     <div class="panel scroll">
-      <svg class="map" viewBox="0 0 1120 520" role="img" aria-labelledby="impTitle impDesc">
-        <title id="impTitle">Module import graph</title>
-        <desc id="impDesc">data.mjs imports store and auth. teacher.mjs imports auth and store. session.mjs imports auth. publish.mjs imports auth, sanitize, validate and store. store imports data.json and @netlify/blobs. sanitize imports the hardcoded sanitize-html.cjs bundle. auth calls api.netlify.com at runtime. validate imports nothing.</desc>
+      <svg class="map" viewBox="0 0 1120 620" role="img" aria-labelledby="impTitle impDesc">
+        <title id="impTitle">Module import graph, layered: entry points, shared modules, leaves</title>
+        <desc id="impDesc">Seven entry points import downward only. data.mjs imports store and auth. teacher.mjs imports store, auth and page. teacher-flashcards.mjs imports store, auth and page. session.mjs imports auth. publish.mjs imports store, auth, sanitize and validate. flashcards.mjs imports store and auth. flashcards-publish.mjs imports store, auth, sanitize and validate-flashcards. store imports the two seed JSON files and @netlify/blobs. sanitize imports the hardcoded sanitize-html.cjs bundle. auth calls api.netlify.com at runtime. No entry imports another entry.</desc>
         <defs>
           <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" fill="#a8a29a"></path>
@@ -417,112 +462,146 @@
         </style>
 
         <text class="colhead" x="20" y="24">ENTRY POINTS · one per endpoint</text>
-        <text class="colhead" x="20" y="202">SHARED MODULES</text>
-        <text class="colhead" x="20" y="390">LEAVES · packages, files, remote API</text>
+        <text class="colhead" x="460" y="24">SHARED MODULES · _lib/</text>
+        <text class="colhead" x="880" y="24">LEAVES · packages, files, remote API</text>
 
         <g class="node fn" data-id="datafn">
-          <rect class="box" x="20" y="38" width="190" height="78" rx="10"></rect>
-          <text class="t" x="34" y="63">data.mjs</text>
-          <text class="s" x="34" y="82">GET /data.json</text>
-          <text class="s" x="34" y="98">cache + ETag logic</text>
+          <rect class="box" x="20" y="60" width="250" height="56" rx="10"></rect>
+          <text class="t" x="34" y="82">data.mjs</text>
+          <text class="s" x="34" y="100">GET /data.json</text>
         </g>
         <g class="node fn" data-id="teacherfn">
-          <rect class="box" x="250" y="38" width="190" height="78" rx="10"></rect>
-          <text class="t" x="264" y="63">teacher.mjs</text>
-          <text class="s" x="264" y="82">GET /teacher</text>
-          <text class="s" x="264" y="98">gates + injects revision</text>
+          <rect class="box" x="20" y="124" width="250" height="56" rx="10"></rect>
+          <text class="t" x="34" y="146">teacher.mjs</text>
+          <text class="s" x="34" y="164">GET /teacher</text>
+        </g>
+        <g class="node fn" data-id="flashteacherfn">
+          <rect class="box" x="20" y="188" width="250" height="56" rx="10"></rect>
+          <text class="t" x="34" y="210">teacher-flashcards.mjs</text>
+          <text class="s" x="34" y="228">GET /teacher/flashcards</text>
         </g>
         <g class="node fn" data-id="sessionfn">
-          <rect class="box" x="480" y="38" width="190" height="78" rx="10"></rect>
-          <text class="t" x="494" y="63">session.mjs</text>
-          <text class="s" x="494" y="82">POST / DELETE</text>
-          <text class="s" x="494" y="98">sign in / sign out</text>
+          <rect class="box" x="20" y="252" width="250" height="56" rx="10"></rect>
+          <text class="t" x="34" y="274">session.mjs</text>
+          <text class="s" x="34" y="292">POST, DELETE /teacher/api/session</text>
         </g>
         <g class="node fn" data-id="publishfn">
-          <rect class="box" x="710" y="38" width="190" height="78" rx="10"></rect>
-          <text class="t" x="724" y="63">publish.mjs</text>
-          <text class="s" x="724" y="82">POST /teacher/api/publish</text>
-          <text class="s" x="724" y="98">the only writer</text>
+          <rect class="box" x="20" y="316" width="250" height="56" rx="10"></rect>
+          <text class="t" x="34" y="338">publish.mjs</text>
+          <text class="s" x="34" y="356">POST /teacher/api/publish</text>
+        </g>
+        <g class="node fn" data-id="flashreadfn">
+          <rect class="box" x="20" y="380" width="250" height="56" rx="10"></rect>
+          <text class="t" x="34" y="402">flashcards.mjs</text>
+          <text class="s" x="34" y="420">GET, HEAD /flashcards.json</text>
+        </g>
+        <g class="node fn" data-id="flashpublishfn">
+          <rect class="box" x="20" y="444" width="250" height="56" rx="10"></rect>
+          <text class="t" x="34" y="466">flashcards-publish.mjs</text>
+          <text class="s" x="34" y="484">POST /teacher/api/flashcards-publish</text>
         </g>
 
         <g class="node lib" data-id="store">
-          <rect class="box" x="20" y="214" width="190" height="80" rx="10"></rect>
-          <text class="t" x="34" y="239">_lib/store.mjs</text>
-          <text class="s" x="34" y="258">readDoc · writeDoc</text>
-          <text class="s" x="34" y="274">revs, conflicts, snapshots</text>
+          <rect class="box" x="460" y="60" width="250" height="56" rx="10"></rect>
+          <text class="t" x="474" y="82">_lib/store.mjs</text>
+          <text class="s" x="474" y="100">quiz + card documents</text>
         </g>
         <g class="node lib" data-id="auth">
-          <rect class="box" x="250" y="214" width="190" height="80" rx="10"></rect>
-          <text class="t" x="264" y="239">_lib/auth.mjs</text>
-          <text class="s" x="264" y="258">token → user · cookie</text>
-          <text class="s" x="264" y="274">json() · 5-minute cache</text>
+          <rect class="box" x="460" y="124" width="250" height="56" rx="10"></rect>
+          <text class="t" x="474" y="146">_lib/auth.mjs</text>
+          <text class="s" x="474" y="164">token → user · cookie · json()</text>
+        </g>
+        <g class="node lib" data-id="page">
+          <rect class="box" x="460" y="188" width="250" height="56" rx="10"></rect>
+          <text class="t" x="474" y="210">_lib/page.mjs</text>
+          <text class="s" x="474" y="228">headers + 401 token form</text>
         </g>
         <g class="node lib" data-id="sanitize">
-          <rect class="box" x="480" y="214" width="190" height="80" rx="10"></rect>
-          <text class="t" x="494" y="239">_lib/sanitize.mjs</text>
-          <text class="s" x="494" y="258">HTML allowlist per field</text>
-          <text class="s" x="494" y="274">“what is stored is clean”</text>
+          <rect class="box" x="460" y="252" width="250" height="56" rx="10"></rect>
+          <text class="t" x="474" y="274">_lib/sanitize.mjs</text>
+          <text class="s" x="474" y="292">HTML allowlist per field</text>
         </g>
         <g class="node lib" data-id="validate">
-          <rect class="box" x="710" y="214" width="190" height="80" rx="10"></rect>
-          <text class="t" x="724" y="239">_lib/validate.mjs</text>
-          <text class="s" x="724" y="258">ids, counts, answer refs</text>
-          <text class="s" x="724" y="274">imports nothing (pure)</text>
+          <rect class="box" x="460" y="316" width="250" height="56" rx="10"></rect>
+          <text class="t" x="474" y="338">_lib/validate.mjs</text>
+          <text class="s" x="474" y="356">quiz ids, counts, refs</text>
+        </g>
+        <g class="node lib" data-id="validateflash">
+          <rect class="box" x="460" y="380" width="250" height="56" rx="10"></rect>
+          <text class="t" x="474" y="402">_lib/validate-flashcards.mjs</text>
+          <text class="s" x="474" y="420">decks, card ids, faces</text>
         </g>
 
         <g class="node seed" data-id="seedjson">
-          <rect class="box" x="20" y="404" width="190" height="78" rx="10"></rect>
-          <text class="t" x="34" y="429">public/data.json</text>
-          <text class="s" x="34" y="448">seed document</text>
-          <text class="s" x="34" y="464">imported, not fetched</text>
+          <rect class="box" x="880" y="60" width="220" height="56" rx="10"></rect>
+          <text class="t" x="894" y="82">public/data.json</text>
+          <text class="s" x="894" y="100">seed · quiz</text>
+        </g>
+        <g class="node seed" data-id="flashseedjson">
+          <rect class="box" x="880" y="124" width="220" height="56" rx="10"></rect>
+          <text class="t" x="894" y="146">public/flashcards.json</text>
+          <text class="s" x="894" y="164">seed · cards</text>
         </g>
         <g class="node storage" data-id="blobspkg">
-          <rect class="box" x="250" y="404" width="190" height="78" rx="10"></rect>
-          <text class="t" x="264" y="429">@netlify/blobs</text>
-          <text class="s" x="264" y="448">the only dependency</text>
-          <text class="s" x="264" y="464">getStore + conditional set</text>
+          <rect class="box" x="880" y="188" width="220" height="56" rx="10"></rect>
+          <text class="t" x="894" y="210">@netlify/blobs</text>
+          <text class="s" x="894" y="228">the only dependency</text>
         </g>
         <g class="node lib" data-id="sanhtml">
-          <rect class="box" x="480" y="404" width="190" height="78" rx="10"></rect>
-          <text class="t" x="494" y="429">sanitize-html.cjs</text>
-          <text class="s" x="494" y="448">hardcoded 2.18.2 bundle</text>
-          <text class="s" x="494" y="464">193 KB · fs, path, url</text>
+          <rect class="box" x="880" y="252" width="220" height="56" rx="10"></rect>
+          <text class="t" x="894" y="274">sanitize-html.cjs</text>
+          <text class="s" x="894" y="292">hardcoded 2.18.2 bundle</text>
         </g>
         <g class="node api" data-id="netlifyapi">
-          <rect class="box" x="710" y="404" width="250" height="78" rx="10"></rect>
-          <text class="t" x="724" y="429">api.netlify.com</text>
-          <text class="s" x="724" y="448">fetch at request time, not an import</text>
-          <text class="s" x="724" y="464">/user and /sites/:id</text>
+          <rect class="box" x="880" y="316" width="220" height="56" rx="10"></rect>
+          <text class="t" x="894" y="338">api.netlify.com</text>
+          <text class="s" x="894" y="356">fetch at request time</text>
         </g>
 
-        <!-- entry -> libs -->
-        <path class="edge" data-a="datafn" data-b="store" d="M70,116 C70,160 90,176 100,210"></path>
-        <path class="edge" data-a="datafn" data-b="auth" d="M210,104 C270,120 300,170 330,210"></path>
+        <!-- entries to shared modules -->
+        <path class="edge" data-a="datafn" data-b="store" d="M270,88 C330,88 396,88 456,88"></path>
+        <path class="edge" data-a="datafn" data-b="auth" d="M270,88 C330,88 396,152 456,152"></path>
 
-        <path class="edge" data-a="teacherfn" data-b="store" d="M250,104 C190,130 140,170 122,210"></path>
-        <path class="edge" data-a="teacherfn" data-b="auth" d="M345,116 V210"></path>
+        <path class="edge" data-a="teacherfn" data-b="store" d="M270,152 C330,152 396,110 456,88"></path>
+        <path class="edge" data-a="teacherfn" data-b="auth" d="M270,152 C330,152 396,152 456,152"></path>
+        <path class="edge" data-a="teacherfn" data-b="page" d="M270,152 C330,152 396,216 456,216"></path>
 
-        <path class="edge" data-a="sessionfn" data-b="auth" d="M480,100 C420,130 390,170 368,210"></path>
+        <path class="edge" data-a="flashteacherfn" data-b="store" d="M270,216 C330,216 396,120 456,88"></path>
+        <path class="edge" data-a="flashteacherfn" data-b="auth" d="M270,216 C330,216 396,170 456,152"></path>
+        <path class="edge" data-a="flashteacherfn" data-b="page" d="M270,216 C330,216 396,216 456,216"></path>
 
-        <path class="edge" data-a="publishfn" data-b="store" d="M710,116 C400,170 180,190 120,210"></path>
-        <path class="edge" data-a="publishfn" data-b="auth" d="M760,116 C720,160 460,180 372,210"></path>
-        <path class="edge" data-a="publishfn" data-b="sanitize" d="M805,116 V210"></path>
-        <path class="edge" data-a="publishfn" data-b="validate" d="M880,116 C930,150 930,180 860,210"></path>
+        <path class="edge" data-a="sessionfn" data-b="auth" d="M270,280 C330,280 396,180 456,152"></path>
 
-        <!-- libs -> leaves -->
-        <path class="edge" data-a="store" data-b="seedjson" d="M115,294 V400"></path>
-        <text class="elabel" x="123" y="352">import</text>
+        <path class="edge" data-a="publishfn" data-b="store" d="M270,344 C330,344 396,120 456,88"></path>
+        <path class="edge" data-a="publishfn" data-b="auth" d="M270,344 C330,344 396,200 456,152"></path>
+        <path class="edge" data-a="publishfn" data-b="sanitize" d="M270,344 C330,344 396,280 456,280"></path>
+        <path class="edge" data-a="publishfn" data-b="validate" d="M270,344 C330,344 396,344 456,344"></path>
 
-        <path class="edge" data-a="store" data-b="blobspkg" d="M210,294 C280,330 320,370 345,400"></path>
-        <text class="elabel" x="248" y="354">getStore</text>
+        <path class="edge" data-a="flashreadfn" data-b="store" d="M270,408 C330,408 396,140 456,88"></path>
+        <path class="edge" data-a="flashreadfn" data-b="auth" d="M270,408 C330,408 396,220 456,152"></path>
 
-        <path class="edge" data-a="sanitize" data-b="sanhtml" d="M575,294 V400"></path>
-        <text class="elabel" x="583" y="352">require</text>
+        <path class="edge" data-a="flashpublishfn" data-b="store" d="M270,472 C330,472 396,150 456,88"></path>
+        <path class="edge" data-a="flashpublishfn" data-b="auth" d="M270,472 C330,472 396,240 456,152"></path>
+        <path class="edge" data-a="flashpublishfn" data-b="sanitize" d="M270,472 C330,472 396,320 456,280"></path>
+        <path class="edge" data-a="flashpublishfn" data-b="validateflash" d="M270,472 C330,472 396,408 456,408"></path>
 
-        <path class="edge" data-a="auth" data-b="netlifyapi" d="M345,294 C345,356 640,352 780,400"></path>
-        <text class="elabel" x="520" y="344">fetch</text>
+        <!-- shared modules to leaves -->
+        <path class="edge" data-a="store" data-b="seedjson" d="M710,88 C770,88 820,88 876,88"></path>
+        <text class="elabel" x="722" y="78">import</text>
 
-        <text class="note" x="20" y="508">publish.mjs is the only file that imports sanitize and validate; store is imported by everything that touches the document.</text>
+        <path class="edge" data-a="store" data-b="flashseedjson" d="M710,88 C770,88 820,124 876,124"></path>
+
+        <path class="edge" data-a="store" data-b="blobspkg" d="M710,88 C770,88 820,188 876,188"></path>
+        <text class="elabel" x="722" y="146">getStore</text>
+
+        <path class="edge" data-a="sanitize" data-b="sanhtml" d="M710,280 C770,280 820,252 876,252"></path>
+        <text class="elabel" x="722" y="244">require</text>
+
+        <path class="edge" data-a="auth" data-b="netlifyapi" d="M710,152 C780,152 820,316 876,316"></path>
+        <text class="elabel" x="770" y="300">fetch</text>
+
+        <text class="note" x="20" y="560">Import graphs are layered: nothing above imports sideways, and no entry file imports another. The dashed relationship is the runtime fetch to Netlify, not an import.</text>
+        <text class="note" x="20" y="580">flashcards.mjs and flashcards-publish.mjs are the two nested handlers; their directory names are their endpoint names.</text>
       </svg>
     </div>
   </section>
@@ -532,8 +611,9 @@
     <div class="sec-head"><span class="num">03</span><h2>Setup &amp; deploy — the one script you run</h2></div>
     <p class="lede">
       <code>setup.sh</code> is an operator tool, not part of the running site. It provisions a Netlify site, deploys
-      <code>public/</code> plus <code>netlify/functions/</code>, and verifies the four public behaviours. Nothing else
-      in the repo is executable by a person.
+      <code>public/</code> plus <code>netlify/functions/</code>, and verifies the public behaviours below. Nothing else
+      in the repo is executable by a person. Its checks still cover only the quiz routes; the flashcard routes are
+      verified by hand for now.
     </p>
     <div class="pipe">
       <div class="step">
@@ -583,15 +663,21 @@
         <thead><tr><th>File</th><th>What it is for</th><th>Used by</th><th>Uses</th></tr></thead>
         <tbody>
           <tr>
-            <td class="file">public/index.html<span class="badge browser">browser</span><span class="size">473 lines · 341 KB</span></td>
-            <td class="role">The whole student and teacher app. A shell with the theme boot script, the bundle unpacker, and a base64-compressed copy of the compiled app plus React 18.3.1. Also contains a client-side display sanitizer (<code>__p23san</code>) and the teacher publish button.</td>
-            <td>Students at <code>/</code> and <code>/flashcards</code>; teacher.mjs fetches it and returns it at <code>/teacher</code> with the revision injected; the page then enables edit mode from the path.</td>
-            <td class="uses"><code>GET /data.json</code>; <code>POST /teacher/api/publish</code> with <code>{doc, baseRev}</code>; <code>localStorage</code> for progress, theme, overrides; blob URLs for its own assets.</td>
+            <td class="file">public/index.html<span class="badge browser">browser</span><span class="size">493 lines · 343 KB</span></td>
+            <td class="role">The whole student and teacher app. A shell with the theme boot script, the bundle unpacker, and a base64-compressed copy of the compiled app plus React 18.3.1. Also contains a client-side display sanitizer (<code>__p23san</code>), the teacher publish button, and the flashcard view.</td>
+            <td>Students at <code>/</code> and <code>/flashcards</code>; teacher.mjs fetches it and returns it at <code>/teacher</code> with the revision injected, and in that mode the Flashcards buttons point at <code>/teacher/flashcards</code>.</td>
+            <td class="uses"><code>GET /data.json</code>; <code>GET /flashcards.json</code>; <code>POST /teacher/api/publish</code> with <code>{doc, baseRev}</code>; <code>localStorage</code> for progress, theme, overrides, stars; blob URLs for its own assets.</td>
           </tr>
           <tr>
             <td class="file">public/data.json<span class="badge store">data</span><span class="size">8,814 lines · 327 KB</span></td>
             <td class="role">The shipped quiz document: 4 units, 35 quizzes, 380 questions. Doubles as the build-time seed and the human-editable reference copy.</td>
             <td>Imported by <code>_lib/store.mjs</code>; counted by <code>setup.sh</code> during verification; edited by whoever maintains the course.</td>
+            <td class="uses">Nothing. Pure data.</td>
+          </tr>
+          <tr>
+            <td class="file">public/flashcards.json<span class="badge store">data</span><span class="size">22 lines · 271 bytes</span></td>
+            <td class="role">The shipped flashcard document: four empty decks (Test 1–3, Final Exam) and no cards. Doubles as the build-time seed for the flashcards blob and the reference copy for the decks.</td>
+            <td>Imported by <code>_lib/store.mjs</code> as the <code>flashcards</code> fallback; grown by <code>/teacher/flashcards</code>.</td>
             <td class="uses">Nothing. Pure data.</td>
           </tr>
           <tr>
@@ -602,9 +688,9 @@
           </tr>
           <tr>
             <td class="file">netlify.toml<span class="badge config">config</span></td>
-            <td class="role">Deployment contract: publish root <code>public</code>, functions root <code>netlify/functions</code>, Node 22, esbuild bundling, the five rewrites, and security/cache headers.</td>
+            <td class="role">Deployment contract: publish root <code>public</code>, functions root <code>netlify/functions</code>, Node 22, esbuild bundling, the eight rewrites, and security/cache headers.</td>
             <td>Netlify build and CLI; every request passes through its rules.</td>
-            <td class="uses">Names the four function files and the static roots it maps them to.</td>
+            <td class="uses">Names the seven function files and the static roots it maps them to.</td>
           </tr>
           <tr>
             <td class="file">package.json<span class="badge tool">tooling</span><span class="size">lock: 594 bytes</span></td>
@@ -620,15 +706,15 @@
           </tr>
           <tr>
             <td class="file">netlify/functions/data.mjs<span class="badge fn">function</span><span class="size">46 lines</span></td>
-            <td class="role">Read endpoint. Returns the live document or a 304 based on its revision, with a 30-second shared cache; <code>?fresh</code> opts the editor out of that cache.</td>
+            <td class="role">The quiz read endpoint. Returns the live document or a 304 based on its revision, with a 30-second shared cache; <code>?fresh</code> opts the editor out of that cache.</td>
             <td>The edge at <code>/data.json</code>; the page on load; the editor before publishing.</td>
             <td class="uses"><code>_lib/store.readDoc</code>, <code>_lib/auth.json</code>.</td>
           </tr>
           <tr>
-            <td class="file">netlify/functions/teacher.mjs<span class="badge fn">function</span><span class="size">97 lines</span></td>
+            <td class="file">netlify/functions/teacher.mjs<span class="badge fn">function</span><span class="size">39 lines</span></td>
             <td class="role">The gate at <code>/teacher</code>. Without a valid session it returns 401 and the “provide Netlify account token” page; with one it returns the app and injects the real revision as <code>window.__P23_REV</code>.</td>
             <td>The edge at <code>/teacher</code>.</td>
-            <td class="uses"><code>_lib/auth.currentUser</code>, <code>_lib/store.readDoc</code>, <code>fetch('/index.html')</code> on its own origin.</td>
+            <td class="uses"><code>_lib/auth.currentUser</code>, <code>_lib/page</code> (headers + token form), <code>_lib/store.readDoc</code>, <code>fetch('/index.html')</code> on its own origin.</td>
           </tr>
           <tr>
             <td class="file">netlify/functions/session.mjs<span class="badge fn">function</span><span class="size">34 lines</span></td>
@@ -638,21 +724,39 @@
           </tr>
           <tr>
             <td class="file">netlify/functions/publish.mjs<span class="badge fn">function</span><span class="size">68 lines</span></td>
-            <td class="role">The only writer. Authenticates, sanitizes every HTML field, repairs <code>count</code>, validates the whole document, then writes it conditionally against the caller's revision.</td>
-            <td>The edge at <code>/teacher/api/publish</code>; the “Publish to site” button.</td>
+            <td class="role">The quiz writer. Authenticates, sanitizes every HTML field, repairs <code>count</code>, validates the whole document, then writes it conditionally against the caller's revision.</td>
+            <td>The edge at <code>/teacher/api/publish</code>; the “Publish to site” button. Never touches the card document.</td>
             <td class="uses"><code>_lib/auth.currentUser</code>, <code>_lib/sanitize.sanitizeDoc</code>, <code>_lib/validate.validateDoc</code>, <code>_lib/store.writeDoc</code>.</td>
+          </tr>
+          <tr>
+            <td class="file">netlify/functions/flashcards/flashcards.mjs<span class="badge fn">function</span><span class="size">40 lines</span></td>
+            <td class="role">Read endpoint for the second document. Same revision/304 and 30-second shared-cache shape as <code>data.mjs</code>, against the <code>flashcards</code> key; <code>?fresh</code> opts the editor out of the cache.</td>
+            <td>The edge at <code>/flashcards.json</code>; the page on load; the card editor before publishing.</td>
+            <td class="uses"><code>_lib/store.readFlashcards</code>, <code>_lib/store.unquote</code>, <code>_lib/auth.json</code>.</td>
+          </tr>
+          <tr>
+            <td class="file">netlify/functions/flashcards-publish/flashcards-publish.mjs<span class="badge fn">function</span><span class="size">57 lines</span></td>
+            <td class="role">The card writer. Authenticates, sanitizes the two HTML faces, validates decks and cards, then writes the whole card document conditionally against its own revision.</td>
+            <td>The edge at <code>/teacher/api/flashcards-publish</code>; the editor's “Publish flashcards” button.</td>
+            <td class="uses"><code>_lib/auth.currentUser</code>, <code>_lib/sanitize.sanitizeFlashcardsDoc</code>, <code>_lib/validate-flashcards.validateFlashcardsDoc</code>, <code>_lib/store.writeFlashcards</code>.</td>
+          </tr>
+          <tr>
+            <td class="file">netlify/functions/teacher-flashcards.mjs<span class="badge fn">function</span><span class="size">361 lines</span></td>
+            <td class="role">The gate and the whole card editor at <code>/teacher/flashcards</code>: deck picker, new-deck name, topic, day, front/back, delete, and a publish bar. It is a standalone page, not another screen in the bundle, so the two editors stay independent.</td>
+            <td>The edge at <code>/teacher/flashcards</code>; the “Flashcards” buttons when the app is in teacher mode.</td>
+            <td class="uses"><code>_lib/auth.currentUser</code>, <code>_lib/page</code>, <code>_lib/store.readFlashcards</code>; the page itself calls <code>POST /teacher/api/flashcards-publish</code>.</td>
           </tr>
           <tr>
             <td class="file">netlify/functions/_lib/auth.mjs<span class="badge lib">library</span><span class="size">103 lines</span></td>
             <td class="role">Cookie parsing, token verification, a bounded five-minute cache, cookie creation/clearing, and the JSON response helper.</td>
-            <td><span class="mono">data.mjs, teacher.mjs, session.mjs, publish.mjs</span></td>
+            <td><span class="mono">data.mjs, teacher.mjs, teacher-flashcards.mjs, session.mjs, publish.mjs, flashcards.mjs, flashcards-publish.mjs</span></td>
             <td class="uses"><code>fetch</code> → <code>api.netlify.com/api/v1/user</code> and <code>/sites/$SITE_ID</code>; env <code>SITE_ID</code>.</td>
           </tr>
           <tr>
-            <td class="file">netlify/functions/_lib/store.mjs<span class="badge lib">library</span><span class="size">97 lines</span></td>
-            <td class="role">The document store. Reads Blobs or falls back to the seed, writes with <code>onlyIfNew</code>/<code>onlyIfMatch</code>, reports conflicts and failed writes separately, and keeps 20 timestamped revision snapshots.</td>
-            <td><span class="mono">data.mjs, teacher.mjs, publish.mjs</span></td>
-            <td class="uses"><code>@netlify/blobs</code>, <code>node:util.isDeepStrictEqual</code>, <code>../../../public/data.json</code>.</td>
+            <td class="file">netlify/functions/_lib/store.mjs<span class="badge lib">library</span><span class="size">128 lines</span></td>
+            <td class="role">The document store for both documents. One table of descriptors (key, seed, revision prefix) drives read, conditional write, conflict reporting and 20 revision snapshots; <code>readDoc</code>/<code>writeDoc</code> serve the quiz document and <code>readFlashcards</code>/<code>writeFlashcards</code> the card document. A third document would be one table entry plus two wrappers.</td>
+            <td><span class="mono">data.mjs, teacher.mjs, publish.mjs, flashcards.mjs, flashcards-publish.mjs, teacher-flashcards.mjs</span></td>
+            <td class="uses"><code>@netlify/blobs</code>, <code>node:util.isDeepStrictEqual</code>, <code>../../../public/data.json</code>, <code>../../../public/flashcards.json</code>.</td>
           </tr>
           <tr>
             <td class="file">netlify/functions/_lib/validate.mjs<span class="badge lib">library</span><span class="size">186 lines</span></td>
@@ -661,10 +765,22 @@
             <td class="uses">Nothing. Pure functions, so it is easy to reason about and test.</td>
           </tr>
           <tr>
-            <td class="file">netlify/functions/_lib/sanitize.mjs<span class="badge lib">library</span><span class="size">69 lines</span></td>
-            <td class="role">Sanitizes every field the page renders as HTML with a narrow allowlist: seven tags; <code>class</code>, <code>id</code>, <code>style</code>; underline only; no URL schemes.</td>
-            <td><code>publish.mjs</code> only.</td>
+            <td class="file">netlify/functions/_lib/sanitize.mjs<span class="badge lib">library</span><span class="size">84 lines</span></td>
+            <td class="role">Sanitizes every field the page renders as HTML with a narrow allowlist: seven tags; <code>class</code>, <code>id</code>, <code>style</code>; underline only; no URL schemes. <code>sanitizeFlashcardsDoc</code> applies the same allowlist to a card's front and back.</td>
+            <td><code>publish.mjs</code> and <code>flashcards-publish.mjs</code>.</td>
             <td class="uses"><code>./sanitize-html.cjs</code>.</td>
+          </tr>
+          <tr>
+            <td class="file">netlify/functions/_lib/validate-flashcards.mjs<span class="badge lib">library</span><span class="size">46 lines</span></td>
+            <td class="role">Structural validation for the card document: deck ids unique and named, card ids unique, non-empty front/back, and every <code>deckId</code> naming a real deck. An empty card list is valid — that is a fresh deck.</td>
+            <td><code>flashcards-publish.mjs</code> only.</td>
+            <td class="uses">Nothing. Pure functions.</td>
+          </tr>
+          <tr>
+            <td class="file">netlify/functions/_lib/page.mjs<span class="badge lib">library</span><span class="size">76 lines</span></td>
+            <td class="role">The response headers both gated pages must set for themselves (CSP included) plus the 401 “provide Netlify account token” page, so the quiz editor and the card editor cannot drift apart.</td>
+            <td><code>teacher.mjs</code> and <code>teacher-flashcards.mjs</code>.</td>
+            <td class="uses">Nothing.</td>
           </tr>
           <tr>
             <td class="file">netlify/functions/_lib/sanitize-html.cjs<span class="badge lib">vendored</span><span class="size">54 lines · 189 KB</span></td>
@@ -679,13 +795,13 @@
             <td class="uses">Nothing.</td>
           </tr>
           <tr>
-            <td class="file">text.txt<span class="badge tool">doc · untracked</span></td>
+            <td class="file">brainstorm.txt<span class="badge tool">doc</span></td>
             <td class="role">The original design brief that led to this architecture: host the JSON, add an authenticated teacher page, upload the whole document.</td>
             <td>Humans.</td>
             <td class="uses">Nothing.</td>
           </tr>
           <tr>
-            <td class="file">example.index.html<span class="badge tool">artifact · untracked</span><span class="size">616 KB</span></td>
+            <td class="file">legacy/old.example.index.html<span class="badge tool">artifact</span><span class="size">616 KB</span></td>
             <td class="role">An older self-contained export with <code>QUIZ_DATA</code> embedded directly in the page. Kept as a reference; not deployed and not read by anything.</td>
             <td>Nobody at runtime.</td>
             <td class="uses">Its own inlined data.</td>
@@ -714,34 +830,37 @@
     <div class="flows">
       <div class="flow">
         <h3>Student opens the site</h3>
-        <p class="ep">GET / → GET /data.json</p>
+        <p class="ep">GET / → GET /data.json + /flashcards.json</p>
         <ol>
           <li>Edge serves <strong>index.html</strong>; the theme boot script paints the right background before anything else.</li>
           <li>The bundle unpacker inflates the inline assets, swaps in the app, and restores the splash until the first paint.</li>
-          <li><strong>__p23loadData()</strong> fetches <code>/data.json</code>, stores it in <code>window.QUIZ_DATA</code>, and remembers the ETag as the revision.</li>
-          <li><strong>data.mjs</strong> answers 304 when the browser already has that ETag, otherwise 200 with the document.</li>
+          <li><strong>__p23loadData()</strong> fetches <code>/data.json</code> into <code>window.QUIZ_DATA</code>, then <strong>__p23loadFlash()</strong> fetches <code>/flashcards.json</code> into <code>window.FLASH_DATA</code>; both ETags are remembered as revisions.</li>
+          <li><strong>data.mjs</strong> and <strong>flashcards.mjs</strong> answer 304 when the browser already has that ETag, otherwise 200 with the document.</li>
           <li>Progress, starred cards, and theme stay in <code>localStorage</code> — the server never sees them.</li>
         </ol>
       </div>
 
       <div class="flow">
         <h3>Student opens flashcards</h3>
-        <p class="ep">GET /flashcards</p>
+        <p class="ep">GET /flashcards → GET /flashcards.json</p>
         <ol>
           <li><strong>netlify.toml</strong> rewrites it to <code>/index.html</code> with status 200.</li>
           <li>Same bundle loads; it reads <code>location.pathname</code> and opens the flashcard view.</li>
-          <li>No second function and no second document: the same <code>QUIZ_DATA</code> is reused.</li>
+          <li>The view builds its pool and deck picker from <code>FLASH_DATA</code>: cards are <code>front</code>/<code>back</code>, so the flip face is the card's back rather than a graded answer.</li>
+          <li>While the card set is empty (or <code>/flashcards.json</code> fails), it falls back to cards built from the quizzes, so the page never goes blank on deploy.</li>
+          <li>Starred cards are stored by card id in the same <code>localStorage</code> key as starred questions.</li>
         </ol>
       </div>
 
       <div class="flow">
-        <h3>Teacher opens the editor</h3>
-        <p class="ep">GET /teacher</p>
+        <h3>Teacher opens an editor</h3>
+        <p class="ep">GET /teacher · GET /teacher/flashcards</p>
         <ol>
-          <li><strong>teacher.mjs</strong> reads the <code>p23_pat</code> cookie and verifies it.</li>
-          <li>No valid session → <strong>401</strong> with the token form (never a redirect, so nothing caches).</li>
-          <li>Valid session → fetches <code>/index.html</code>, injects <code>window.__P23_REV</code> with the true blob revision, returns 200 with <code>no-store</code>.</li>
-          <li>The page sees <code>location.pathname === '/teacher'</code> and enables edit mode.</li>
+          <li><strong>teacher.mjs</strong> and <strong>teacher-flashcards.mjs</strong> read the same <code>p23_pat</code> cookie (its <code>Path=/teacher</code> covers both) and verify it.</li>
+          <li>No valid session → <strong>401</strong> with the shared token form (never a redirect, so nothing caches).</li>
+          <li>Quiz editor → fetches <code>/index.html</code> and injects <code>window.__P23_REV</code>. Card editor → reads the card document and injects it with its own revision, so it boots without a fetch.</li>
+          <li>The app sees <code>location.pathname === '/teacher'</code> and enables edit mode; the card page is a standalone editor with a deck picker and an add/delete form.</li>
+          <li>Both responses carry the same CSP and <code>no-store</code> headers, defined once in <code>_lib/page.mjs</code>.</li>
         </ol>
       </div>
 
@@ -752,18 +871,19 @@
           <li><strong>session.mjs</strong> rejects a malformed body with 400 and a token that does not look like a Netlify token with 400 too.</li>
           <li><strong>auth.verifyToken</strong> calls <code>GET /user</code>, then <code>GET /sites/$SITE_ID</code> so an account that cannot administer this site is refused.</li>
           <li>Rejected → <strong>401</strong>. Accepted → <strong>200</strong> plus <code>Set-Cookie: p23_pat=…; Path=/teacher; HttpOnly; Secure; SameSite=Strict</code>.</li>
-          <li>The page reloads and <code>/teacher</code> now returns the app.</li>
+          <li>The page reloads; <code>/teacher</code> returns the app and <code>/teacher/flashcards</code> the card editor, both under the same cookie.</li>
         </ol>
       </div>
 
       <div class="flow">
         <h3>Teacher publishes</h3>
-        <p class="ep">POST /teacher/api/publish { doc, baseRev }</p>
+        <p class="ep">POST /teacher/api/publish · POST /teacher/api/flashcards-publish</p>
         <ol>
-          <li><strong>publish.mjs</strong> returns 401 without a session, 400 for invalid JSON.</li>
-          <li><strong>sanitizeDoc</strong> cleans every HTML field, then <code>count</code> is repaired per quiz, then <strong>validateDoc</strong> checks the document that will actually be stored.</li>
-          <li><strong>writeDoc</strong> compares <code>baseRev</code> to the current blob ETag. Stale → <strong>409</strong> with the current document so the editor can merge.</li>
-          <li>Fresh → conditional write, read back and compare, then a best-effort revision snapshot. Success → <strong>200</strong> with the new revision and counts; a failed write → <strong>500</strong>, never a fake conflict.</li>
+          <li><strong>publish.mjs</strong> and <strong>flashcards-publish.mjs</strong> both return 401 without a session and 400 for invalid JSON.</li>
+          <li>Quiz: <strong>sanitizeDoc</strong> cleans every HTML field, <code>count</code> is repaired per quiz, then <strong>validateDoc</strong> checks the document that will actually be stored. Cards: <strong>sanitizeFlashcardsDoc</strong> cleans front/back, then <strong>validateFlashcardsDoc</strong> checks decks, ids and non-empty faces.</li>
+          <li><strong>writeDoc</strong> / <strong>writeFlashcards</strong> compare <code>baseRev</code> to that document's blob ETag. Stale → <strong>409</strong> with the current document so the editor can merge.</li>
+          <li>Fresh → conditional write, read back and compare, then a best-effort snapshot under <code>rev/</code> or <code>rev-fc/</code>. Success → <strong>200</strong> with the new revision and counts; a failed write → <strong>500</strong>, never a fake conflict.</li>
+          <li>The two writers share the store module and nothing else: a publish on one never reads or writes the other document.</li>
         </ol>
       </div>
 
@@ -785,27 +905,27 @@
     <div class="grid3">
       <div class="call">
         <h3>Two sanitizers, on purpose</h3>
-        <p><code>sanitize.mjs</code> protects what is <em>stored</em>; <code>__p23san</code> in <code>index.html</code> protects what is <em>rendered</em>. The server copy is a hardcoded sanitize-html 2.18.2 bundle because functions install no runtime deps and Netlify cannot require the ESM-only parser the package now pulls in.</p>
+        <p><code>sanitize.mjs</code> protects what is <em>stored</em>: quiz fields and a card's front/back go through the same allowlist. <code>__p23san</code> in <code>index.html</code> protects what is <em>rendered</em>. The server copy is a hardcoded sanitize-html 2.18.2 bundle because functions install no runtime deps and Netlify cannot require the ESM-only parser the package now pulls in.</p>
       </div>
       <div class="call">
-        <h3>Two lives of data.json</h3>
-        <p>The same file is a build-time import for <code>store.mjs</code> and a deploy artifact. But <code>/data.json</code> is always the function, and after the first publish the Blobs copy wins. Editing the file changes only the fallback until the blob is empty.</p>
+        <h3>Two lives of each seed</h3>
+        <p><code>public/data.json</code> and <code>public/flashcards.json</code> are each both a build-time import for <code>store.mjs</code> and a deploy artifact. Neither URL is ever the static file: <code>/data.json</code> and <code>/flashcards.json</code> are always the functions, and after the first publish the Blobs copy wins. Editing a seed changes only the fallback.</p>
       </div>
       <div class="call">
         <h3>Revision is the ETag</h3>
-        <p>The “revision” is just the blob ETag with quotes and the <code>W/</code> prefix stripped. <code>teacher.mjs</code> injects it into the page because the edge rewrites the ETag into a weak one the browser would otherwise compare wrongly.</p>
+        <p>The “revision” is the blob ETag with quotes and the <code>W/</code> prefix stripped, one per document. <code>teacher.mjs</code> and <code>teacher-flashcards.mjs</code> inject theirs because the edge rewrites the ETag into a weak one the browser would otherwise compare wrongly.</p>
       </div>
       <div class="call">
         <h3>Validate after sanitize</h3>
-        <p>Sanitizing can empty a field, so validating first would let a markup-only question through. The server also recomputes <code>count</code> before validating, so a stale client count is repaired rather than rejected.</p>
+        <p>Sanitizing can empty a field, so validating first would let a markup-only question or card through. The quiz writer also recomputes <code>count</code> before validating; the card writer rejects an empty front or back after cleaning.</p>
       </div>
       <div class="call">
         <h3>No client build</h3>
         <p><code>index.html</code> is already compiled: the app, React, and fonts are base64/gzip assets in the file. Deploying is copying files. That is why the repo has no bundler config, no scripts in <code>package.json</code>, and no CI.</p>
       </div>
       <div class="call">
-        <h3>Four functions, no shared entry</h3>
-        <p>Netlify discovers each file by name. They never import each other; the shared surface is deliberately small (<code>auth</code>, <code>store</code>, <code>sanitize</code>, <code>validate</code>), which is also why <code>_lib/</code> is outside the handler names.</p>
+        <h3>Seven functions, two documents</h3>
+        <p>Netlify discovers each handler by name; a nested one takes its directory's name, which is why the card reader and writer sit in <code>flashcards/</code> and <code>flashcards-publish/</code>. Handlers never import each other — the shared surface is <code>auth</code>, <code>page</code>, <code>store</code>, <code>sanitize</code>, <code>validate</code> and <code>validate-flashcards</code>, all in <code>_lib/</code>.</p>
       </div>
     </div>
   </section>
@@ -813,7 +933,7 @@
 
 <footer>
   <div class="wrap">
-    <p><strong>How this map was made:</strong> read from the files at commit <code>9796d64</code>; the client bundle in <code>public/index.html</code> was decoded to confirm the endpoints it calls. Sizes and line counts are measured, not estimated.</p>
+    <p><strong>How this map was made:</strong> read from the working tree (base commit <code>9796d64</code>) with the flashcard split applied; the client bundle in <code>public/index.html</code> was decoded to confirm the endpoints it calls. Sizes and line counts are measured, not estimated.</p>
     <p><strong>Out of scope:</strong> <code>node_modules/</code> and <code>.netlify/</code> (generated), and <code>brand.new.tester.env</code> / <code>.env</code> (secrets, shown by name only).</p>
     <p>Open this file directly in a browser; it has no external assets and is not part of the deployed site.</p>
   </div>
