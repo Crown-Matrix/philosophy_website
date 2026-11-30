@@ -166,7 +166,7 @@ function pageHtml(docJson, revJson) {
       <h1>Flashcards</h1>
     </div>
     <div style="margin-left:auto;display:flex;gap:16px;font-size:13px">
-      <a href="/teacher">Go back to regular quiz section</a>
+      <a href="/teacher">Go back to teacher quiz section</a>
       <a href="/flashcards">Go back to Student flashcards</a>
     </div>
   </header>
