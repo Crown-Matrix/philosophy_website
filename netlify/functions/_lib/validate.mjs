@@ -106,6 +106,11 @@ export function validateDoc(doc) {
             if (b && b.algo != null && !ALGOS.has(b.algo)) {
               errors.push(`question ${q.id}: unknown blank algo ${JSON.stringify(b.algo)}`);
             }
+            // The page renders one input per blank_<id> span in the body. A
+            // blank that the body never mentions is a question no one can answer.
+            if (b && typeof b.id === "string" && b.id && typeof q.body === "string" && !q.body.includes(`blank_${b.id}`)) {
+              errors.push(`question ${q.id}: blank ${b.id} does not appear in the body`);
+            }
           }
         }
       }
@@ -167,9 +172,13 @@ export function validateDoc(doc) {
     }
   }
 
+  const quizUnit = new Map();
   for (const unit of doc.units) {
-    for (const qid of unit.quizIds || []) {
+    for (const qid of Array.isArray(unit.quizIds) ? unit.quizIds : []) {
       if (!quizIds.has(qid)) errors.push(`unit ${unit.id}: references unknown quiz ${qid}`);
+      const seen = quizUnit.get(qid);
+      if (seen && seen !== unit.id) errors.push(`quiz ${qid} is listed in both ${seen} and ${unit.id}`);
+      else quizUnit.set(qid, unit.id);
     }
   }
 

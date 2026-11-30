@@ -39,7 +39,8 @@ async function canAdministerSite(token) {
     });
     return res.ok;
   } catch {
-    return false;
+    // null means "could not tell", which must not be cached as a rejection.
+    return null;
   }
 }
 
@@ -49,20 +50,30 @@ export async function verifyToken(token) {
   if (hit && Date.now() - hit.at < TTL_MS) return hit.ok ? hit.user : null;
 
   let user = null;
+  let cacheable = true;
   try {
     const res = await fetch(VERIFY_URL, {
       headers: { authorization: `Bearer ${token}`, accept: "application/json" },
     });
-    if (res.ok && (await canAdministerSite(token))) {
-      const body = await res.json();
-      user = { id: body.id || "", email: body.email || "", name: body.full_name || "" };
+    if (res.ok) {
+      const allowed = await canAdministerSite(token);
+      if (allowed === null) cacheable = false;
+      else if (allowed) {
+        const body = await res.json();
+        user = { id: body.id || "", email: body.email || "", name: body.full_name || "" };
+      }
+    } else if (res.status >= 500 || res.status === 429) {
+      // A Netlify hiccup is not a rejected token; do not lock the user out.
+      cacheable = false;
     }
   } catch {
     return null;
   }
-  // Bounded so a long-lived instance cannot accumulate tokens forever.
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
-  cache.set(token, { ok: !!user, user, at: Date.now() });
+  if (cacheable) {
+    // Bounded so a long-lived instance cannot accumulate tokens forever.
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(token, { ok: !!user, user, at: Date.now() });
+  }
   return user;
 }
 

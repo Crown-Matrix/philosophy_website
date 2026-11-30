@@ -52,34 +52,41 @@ export async function writeDoc(doc, baseRev) {
   // Nothing published yet: the first write must create the blob.
   if (!base || base === "seed") {
     if (rawEtag) return { conflict: true, rev: currentRev, doc: current.data };
-    await s.set(KEY, body, { onlyIfNew: true }).catch(() => {});
-    return confirm(body);
+    let writeError = null;
+    await s.set(KEY, body, { onlyIfNew: true }).catch((err) => { writeError = err; });
+    return confirm(body, writeError);
   }
 
   // Decide the conflict explicitly rather than depending on how the storage
   // layer interprets a conditional write.
   if (currentRev !== base) {
-    return { conflict: true, rev: currentRev, doc: current.data };
+    // No blob yet: the caller is looking at the seed, so hand that back.
+    return { conflict: true, rev: currentRev, doc: current ? current.data : seed };
   }
 
-  await s.set(KEY, body, { onlyIfMatch: rawEtag }).catch(() => {});
-  return confirm(body);
+  let writeError = null;
+  await s.set(KEY, body, { onlyIfMatch: rawEtag }).catch((err) => { writeError = err; });
+  return confirm(body, writeError);
 }
 
 // Reads back what is actually stored and reports whether this write is the one
 // that is live. Compared structurally: a store that reorders keys would
 // otherwise turn every successful write into a phantom conflict.
-async function confirm(body) {
+async function confirm(body, writeError) {
   const now = await readDoc();
   if (!isDeepStrictEqual(JSON.parse(body), now.doc)) {
+    // A failed write is not a conflict: say so instead of telling the editor
+    // that someone else published.
+    if (writeError) return { failed: true, message: String(writeError.message || writeError) };
     return { conflict: true, rev: now.rev, doc: now.doc };
   }
   await snapshot(store(), now.rev).catch(() => {});
   return { conflict: false, rev: now.rev };
 }
 
-// Keep a bounded history of published revisions so a bad publish is
-// recoverable. Failure here must never fail the publish itself.
+// Keep a bounded, timestamped log of published revisions. Each entry records
+// the revision id and when it went live, not the document itself: this is an
+// audit trail, not a restore point. Failure here must never fail the publish.
 async function snapshot(s, etag) {
   const key = `${REV_PREFIX}${String(Date.now()).padStart(14, "0")}-${unquote(etag) || "unknown"}`;
   await s.set(key, JSON.stringify({ etag: unquote(etag), at: new Date().toISOString() }), { onlyIfNew: true });

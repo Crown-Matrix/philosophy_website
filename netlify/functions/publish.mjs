@@ -33,7 +33,7 @@ export default async (req) => {
   // count is derived from the questions, so repair it before validating: a
   // client that carries a stale count should not be rejected for a field that
   // the server is about to rewrite anyway.
-  for (const quiz of doc.quizzes || []) {
+  for (const quiz of Array.isArray(doc.quizzes) ? doc.quizzes : []) {
     if (quiz && Array.isArray(quiz.questions)) quiz.count = quiz.questions.length;
   }
 
@@ -43,6 +43,10 @@ export default async (req) => {
   }
 
   const result = await writeDoc(doc, String(body.baseRev || ""));
+  if (result.failed) {
+    console.error("publish write failed:", result.message);
+    return json(500, { error: "could not save the document" });
+  }
   if (result.conflict) {
     return json(409, {
       error: "someone else published first",
