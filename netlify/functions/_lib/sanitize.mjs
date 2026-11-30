@@ -67,3 +67,18 @@ export function sanitizeDoc(doc) {
   }
   return out;
 }
+
+// The flashcard document renders front and back as HTML in the card view, so
+// those two fields get the same allowlist. Topic, day and deck names are
+// rendered as text, where markup is shown literally rather than parsed, so they
+// are left exactly as typed.
+export function sanitizeFlashcardsDoc(doc) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) return doc;
+  const out = structuredClone(doc);
+  for (const card of Array.isArray(out.cards) ? out.cards : []) {
+    if (!card || typeof card !== "object") continue;
+    if (typeof card.front === "string") card.front = sanitizeHtmlField(card.front);
+    if (typeof card.back === "string") card.back = sanitizeHtmlField(card.back);
+  }
+  return out;
+}

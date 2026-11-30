@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "decks": [
+    {
+      "id": "u1",
+      "name": "Test 1"
+    },
+    {
+      "id": "u2",
+      "name": "Test 2"
+    },
+    {
+      "id": "u3",
+      "name": "Test 3"
+    },
+    {
+      "id": "u4",
+      "name": "Final Exam"
+    }
+  ],
+  "cards": []
+}
