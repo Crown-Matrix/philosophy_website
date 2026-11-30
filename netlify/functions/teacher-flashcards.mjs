@@ -56,8 +56,7 @@ function pageHtml(docJson, revJson) {
     --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
+  :root[data-theme="dark"] {
       --color-bg: #161515;
       --color-surface: #232121;
       --color-text: #ece9e8;
@@ -69,7 +68,6 @@ function pageHtml(docJson, revJson) {
       --shadow-md: 0 3px 10px rgba(0, 0, 0, .55);
       --shadow-lg: 0 12px 32px rgba(0, 0, 0, .65);
       color-scheme: dark;
-    }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--color-bg); color: var(--color-text); font: 15px/1.55 var(--font-body); }
@@ -112,8 +110,55 @@ function pageHtml(docJson, revJson) {
   .empty { font-size: 13px; color: color-mix(in srgb, var(--color-text) 55%, transparent); padding: 10px 0; }
   .savebar { position: sticky; bottom: 0; margin-top: 26px; background: var(--color-surface); border: 2px solid var(--color-text); padding: 14px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; box-shadow: var(--shadow-lg); }
   .savebar .spacer { flex: 1; }
-  @media (prefers-color-scheme: dark) { #status.ok { color: #8fd19a; } }
-</style></head>
+  :root[data-theme="dark"] #status.ok { color: #8fd19a; }
+  #theme-toggle { position: fixed; right: 14px; bottom: 14px; z-index: 9999; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--color-divider); background: var(--color-surface); color: var(--color-text); font: 400 18px/1 var(--font-body); cursor: pointer; box-shadow: var(--shadow-md); }
+  #theme-toggle:hover { border-color: var(--color-accent); }
+</style><script id="p23-theme-boot">
+(function () {
+  var KEY = 'p23.theme';
+  function apply(t) {
+    var root = document.documentElement;
+    if (t === 'dark') root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+    var btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.textContent = t === 'dark' ? '\u2600' : '\u263e';
+      btn.title = btn.ariaLabel = t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+  }
+  function resolve() {
+    try { var saved = localStorage.getItem(KEY); if (saved === 'dark' || saved === 'light') return saved; } catch (e) {}
+    try { if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'; } catch (e) {}
+    return 'light';
+  }
+  var theme = resolve();
+  apply(theme);
+  function addButton() {
+    if (document.getElementById('theme-toggle')) return;
+    var btn = document.createElement('button');
+    btn.id = 'theme-toggle';
+    btn.type = 'button';
+    btn.addEventListener('click', function () {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(KEY, theme); } catch (e) {}
+      apply(theme);
+    });
+    document.body.appendChild(btn);
+    apply(theme);
+  }
+  if (document.body) addButton();
+  else document.addEventListener('DOMContentLoaded', addButton);
+  if (window.matchMedia) {
+    try {
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+        var saved = null;
+        try { saved = localStorage.getItem(KEY); } catch (err) {}
+        if (!saved) { theme = e.matches ? 'dark' : 'light'; apply(theme); }
+      });
+    } catch (e) {}
+  }
+})();
+</script></head>
 <body><main>
   <header>
     <div>
