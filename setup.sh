@@ -35,6 +35,9 @@ umask 077
 
 API="https://api.netlify.com/api/v1"
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# npm, the Netlify CLI and netlify.toml are all resolved from the repo root, so
+# the script behaves the same however it is invoked.
+cd -- "$ROOT"
 ENV_FILE="$ROOT/.env"
 
 SITE_NAME=""
@@ -182,9 +185,9 @@ fi
 
 step "Installing dependencies"
 if [ -f "$ROOT/package-lock.json" ]; then
-  npm ci --silent
+  npm ci --silent || die "installing dependencies failed"
 else
-  npm install --silent
+  npm install --silent || die "installing dependencies failed"
 fi
 say "  node_modules ready"
 
