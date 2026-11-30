@@ -40,37 +40,79 @@ function pageHtml(docJson, revJson) {
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flashcards · Teacher</title>
 <style>
-  :root { --ink:#1d1b16; --muted:#5a564c; --line:#d8d3c6; --accent:#c8341c; --paper:#faf9f5; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { width:min(960px, 94vw); margin:0 auto; padding:32px 0 80px; }
-  header { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px; }
-  h1 { font-size:22px; margin:0; }
-  .kicker { font-size:11px; letter-spacing:0.12em; font-weight:800; color:var(--accent); }
-  .sub { color:var(--muted); font-size:13px; margin:4px 0 22px; max-width:70ch; }
-  a { color:var(--accent); }
-  .panel { background:#fff; border-radius:12px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
-  label { display:block; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
-  input, textarea, select { width:100%; padding:9px 11px; font:14px/1.45 inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:8px; }
-  textarea { min-height:76px; resize:vertical; }
-  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
-  .keep { display:inline-flex; align-items:center; gap:7px; margin:0; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--muted); cursor:pointer; user-select:none; }
-  .keep input { width:auto; margin:0; accent-color:var(--accent); cursor:pointer; }
-  button { padding:9px 14px; font:600 13px/1 inherit; color:#fff; background:var(--ink); border:0; border-radius:8px; cursor:pointer; }
-  button.secondary { background:#fff; color:var(--ink); border:1px solid var(--line); }
-  button:disabled { opacity:.5; cursor:default; }
-  #status { font-size:13px; font-weight:700; }
-  #status.err { color:#8a2b2b; }
-  #status.ok { color:#27602c; }
-  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:26px 0 8px; }
-  .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:start; padding:11px 0; border-bottom:1px solid var(--line); }
-  .front { font-weight:600; font-size:14px; overflow-wrap:anywhere; }
-  .back { font-size:13px; color:var(--muted); overflow-wrap:anywhere; margin-top:2px; }
-  .meta { font-size:11px; color:var(--muted); margin-top:3px; }
-  .empty { font-size:13px; color:var(--muted); padding:10px 0; }
-  .savebar { position:sticky; bottom:0; margin-top:26px; background:#fff; border:2px solid var(--ink); border-radius:12px; padding:14px 18px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
-  .savebar .spacer { flex:1; }
+  /* Same theme as the rest of the site: the Modernist tokens and components. */
+  :root {
+    --color-bg: #f3f2f2;
+    --color-surface: #eae9e9;
+    --color-text: #201e1d;
+    --color-accent: #ec3013;
+    --color-accent-600: #dd2b0f;
+    --color-accent-700: #ae1800;
+    --color-accent-800: #7c1405;
+    --color-divider: color-mix(in srgb, #201e1d 40%, transparent);
+    --font-heading: "Archivo", system-ui, sans-serif;
+    --font-body: "Archivo", system-ui, sans-serif;
+    --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
+    --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #161515;
+      --color-surface: #232121;
+      --color-text: #ece9e8;
+      --color-accent: #ff563c;
+      --color-accent-600: #ff6b52;
+      --color-accent-700: #ff8a76;
+      --color-accent-800: #ffb4a6;
+      --color-divider: color-mix(in srgb, #ece9e8 28%, transparent);
+      --shadow-md: 0 3px 10px rgba(0, 0, 0, .55);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, .65);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font: 15px/1.55 var(--font-body); }
+  ::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  main { width: min(960px, 94vw); margin: 0 auto; padding: 32px 0 80px; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+  h1, h2 { font-family: var(--font-heading); font-weight: 800; letter-spacing: -0.015em; }
+  h1 { font-size: 32px; line-height: 1.12; margin: 0; }
+  .kicker { font-size: 11px; letter-spacing: 0.12em; font-weight: 800; color: var(--color-accent); }
+  .sub { color: color-mix(in srgb, var(--color-text) 55%, transparent); font-size: 13px; margin: 4px 0 22px; max-width: 70ch; }
+  a { color: var(--color-accent); text-underline-offset: 3px; }
+  a:hover { color: var(--color-accent-600); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 1px 4px; background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+  .panel { background: var(--color-surface); border: 1px solid var(--color-divider); padding: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 70%, transparent); margin-bottom: 5px; }
+  input, textarea, select { width: 100%; min-height: 36px; padding: 6px 10px; font: inherit; font-size: 14px; color: var(--color-text); background: var(--color-bg); border: 1px solid var(--color-divider); border-radius: 0; }
+  input:hover, textarea:hover, select:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
+  textarea { min-height: 76px; resize: vertical; }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .keep { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--color-text) 55%, transparent); cursor: pointer; user-select: none; }
+  .keep input { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--color-accent); cursor: pointer; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; font-family: var(--font-heading); font-weight: 800; font-size: 14px; line-height: 1.2; color: #fff; background: var(--color-accent); border: 1px solid transparent; border-radius: 0; cursor: pointer; }
+  button:hover { background: var(--color-accent-600); }
+  button:active { background: var(--color-accent-700); }
+  button.secondary { background: transparent; color: var(--color-text); border-color: var(--color-divider); }
+  button.secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #status { font-size: 13px; font-weight: 800; }
+  #status.err { color: var(--color-accent-800); }
+  #status.ok { color: #27602c; }
+  h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 60%, transparent); margin: 26px 0 8px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--color-divider); }
+  .front { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+  .back { font-size: 13px; color: color-mix(in srgb, var(--color-text) 70%, transparent); overflow-wrap: anywhere; margin-top: 2px; }
+  .meta { font-size: 11px; color: color-mix(in srgb, var(--color-text) 55%, transparent); margin-top: 3px; }
+  .empty { font-size: 13px; color: color-mix(in srgb, var(--color-text) 55%, transparent); padding: 10px 0; }
+  .savebar { position: sticky; bottom: 0; margin-top: 26px; background: var(--color-surface); border: 2px solid var(--color-text); padding: 14px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; box-shadow: var(--shadow-lg); }
+  .savebar .spacer { flex: 1; }
+  @media (prefers-color-scheme: dark) { #status.ok { color: #8fd19a; } }
 </style></head>
 <body><main>
   <header>
