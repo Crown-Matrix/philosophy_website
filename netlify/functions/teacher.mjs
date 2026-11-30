@@ -2,7 +2,21 @@ import { currentUser } from "./_lib/auth.mjs";
 import { readDoc } from "./_lib/store.mjs";
 
 // Header rules in netlify.toml cover the static page; a Function response does
-// not inherit them, so the same protections are set here.
+// not inherit them, so the same protections are set here. Netlify documents
+// this explicitly: [[headers]] and _headers only apply to files served from
+// Netlify's own store, never to a Function response.
+//
+// The CSP is the same string netlify.toml sets for the static page. It has to
+// be repeated rather than shared, since the two live in different runtimes.
+// Keep the two in step: /teacher serves this bundle, so a loosening here that
+// the static rule does not have (or the reverse) leaves the editor page with a
+// different policy from the page students load.
+const CSP =
+  "default-src 'self'; script-src 'self' blob: 'unsafe-inline' 'unsafe-eval'; " +
+  "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+  "font-src 'self' data:; connect-src 'self'; object-src 'none'; " +
+  "base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
 const PAGE_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "no-store, must-revalidate",
@@ -10,6 +24,7 @@ const PAGE_HEADERS = {
   "x-frame-options": "DENY",
   "x-content-type-options": "nosniff",
   "referrer-policy": "same-origin",
+  "content-security-policy": CSP,
 };
 
 // GET /teacher

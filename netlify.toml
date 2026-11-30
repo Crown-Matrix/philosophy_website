@@ -43,12 +43,26 @@
 # Nothing here is meant to be framed, and the two static files should not be
 # sniffed into another type. Function responses already get nosniff and HSTS
 # from Netlify; this covers the static page as well.
+#
+# The CSP is deliberately permissive about script execution. public/index.html
+# is a bundle loader: it decodes assets from an inline manifest, mints blob:
+# URLs for the real app scripts, injects a per-load inline script carrying
+# those URLs, and the app runtime compiles its own code with new Function.
+# Hashes cannot cover a blob: script, and nonces would mean rewriting the
+# artifact per request, so 'unsafe-inline' / blob: / 'unsafe-eval' stay. What
+# the policy does block is the rest of the surface: no external script origin,
+# no exfiltration destination beyond this origin, no plugins, no <base>
+# rewriting, no framing, no cross-origin form posts.
+#
+# This rule does not reach the /teacher Function response; that page keeps
+# only its X-Frame-Options/X-Content-Type-Options/Referrer-Policy headers.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "same-origin"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' blob: 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 # /flashcards is the same app bundle, which opens on the flashcards view.
 [[redirects]]
