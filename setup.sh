@@ -306,8 +306,12 @@ say ""
 say "  One production deploy uses 15 of the Free plan's 300 monthly credits."
 confirm "Deploy to production now?" || die "stopped before deploying; nothing was changed"
 
+# Pinned to the CLI release that produced the current deploys. A floating tag
+# moves under us, and a future deploy-command change would break this script
+# without any change on our side.
+NETLIFY_CLI_VERSION="27.22.0"
 NETLIFY_SITE_ID="$SITE_ID" NETLIFY_AUTH_TOKEN="$PAT" \
-  npx -y netlify-cli@latest deploy --prod --dir "$ROOT/public" --skip-functions-cache \
+  npx -y "netlify-cli@$NETLIFY_CLI_VERSION" deploy --prod --dir "$ROOT/public" --skip-functions-cache \
     --message "setup.sh: initial deploy" || die "the deploy failed; nothing is live"
 
 # --- 6. verify ---------------------------------------------------------------
@@ -356,4 +360,4 @@ say "Published data lives in Netlify Blobs; public/data.json is only the seed."
 say ""
 say "To deploy later changes, run this script again, or:"
 say "  NETLIFY_SITE_ID=$SITE_ID NETLIFY_AUTH_TOKEN=\"\$(sed -n 's/^NETLIFY_PAT=//p' .env)\" \\"
-say "    npx netlify-cli@latest deploy --prod --dir public"
+say "    npx netlify-cli@$NETLIFY_CLI_VERSION deploy --prod --dir public"
