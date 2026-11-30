@@ -4,7 +4,6 @@
   "type": "module",
   "description": "PHIL 2300 practice quizzes: static site plus Netlify Functions that serve and publish the canonical data.json.",
   "dependencies": {
-    "@netlify/blobs": "^8.1.0",
-    "sanitize-html": "2.13.1"
+    "@netlify/blobs": "^8.1.0"
   }
 }

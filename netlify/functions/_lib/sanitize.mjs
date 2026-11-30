@@ -1,4 +1,4 @@
-import sanitizeHtml from "sanitize-html";
+import sanitizeHtml from "./sanitize-html.cjs";
 
 // The allowlist comes from an audit of all 380 questions in the shipped data:
 // tags actually present are p, span, em, i, strong, br, div. Attributes present
@@ -29,22 +29,29 @@ export function sanitizeHtmlField(value) {
 }
 
 // Every field the page renders as HTML.
+// A malformed upload is the validator's business, not a crash: fields that are
+// not the expected shape are left alone and rejected later with a 400.
 export function sanitizeDoc(doc) {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) return doc;
   const out = structuredClone(doc);
-  for (const quiz of out.quizzes || []) {
-    for (const q of quiz.questions || []) {
+  const quizzes = Array.isArray(out.quizzes) ? out.quizzes : [];
+  for (const quiz of quizzes) {
+    if (!quiz || typeof quiz !== "object") continue;
+    const questions = Array.isArray(quiz.questions) ? quiz.questions : [];
+    for (const q of questions) {
+      if (!q || typeof q !== "object") continue;
       if (typeof q.body === "string") q.body = sanitizeHtmlField(q.body);
-      for (const choice of q.choices || []) {
-        if (typeof choice.text === "string") choice.text = sanitizeHtmlField(choice.text);
+      for (const choice of Array.isArray(q.choices) ? q.choices : []) {
+        if (choice && typeof choice.text === "string") choice.text = sanitizeHtmlField(choice.text);
       }
-      for (const pair of q.pairs || []) {
-        if (typeof pair.text === "string") pair.text = sanitizeHtmlField(pair.text);
+      for (const pair of Array.isArray(q.pairs) ? q.pairs : []) {
+        if (pair && typeof pair.text === "string") pair.text = sanitizeHtmlField(pair.text);
       }
-      for (const item of q.items || []) {
-        if (typeof item.text === "string") item.text = sanitizeHtmlField(item.text);
+      for (const item of Array.isArray(q.items) ? q.items : []) {
+        if (item && typeof item.text === "string") item.text = sanitizeHtmlField(item.text);
       }
-      for (const category of q.categories || []) {
-        if (typeof category.name === "string") category.name = sanitizeHtmlField(category.name);
+      for (const category of Array.isArray(q.categories) ? q.categories : []) {
+        if (category && typeof category.name === "string") category.name = sanitizeHtmlField(category.name);
       }
       if (q.feedback && typeof q.feedback === "object") {
         for (const field of ["correct", "incorrect", "neutral"]) {
