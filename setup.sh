@@ -9,7 +9,9 @@
 #   3. installs the dependencies the Functions bundle needs
 #   4. creates a site in that account, or reuses NETLIFY_SITE_ID from .env;
 #      newer teams put every new site behind a login, so a site this script
-#      creates is opened up (an existing site is never touched)
+#      creates is opened up (an existing site is never touched), and asks
+#      Netlify to drop the "Powered by Netlify" badge (Free plans refuse,
+#      which is only a warning)
 #   5. deploys public/ and netlify/functions/ to production
 #   6. verifies /data.json, /flashcards and the 401 on /teacher
 #
@@ -120,6 +122,7 @@ TMP=$(mktemp -d)
 USER_JSON="$TMP/user.json"
 SITE_JSON="$TMP/site.json"
 DATA_JSON="$TMP/data.json"
+BADGE_JSON="$TMP/badge.json"
 
 # --- 2. the token -------------------------------------------------------------
 
@@ -267,6 +270,27 @@ fi
 
 if [ "$(json_field "$SITE_JSON" has_password)" = "true" ]; then
   warn "this site has a visitor password set; students will be asked for it"
+fi
+
+# --- 4b. the "Powered by Netlify" badge --------------------------------------
+# Netlify turns this on for projects created on a Free plan, and the switch is
+# per project. It is only cosmetic, so a plan that locks it (Free returns 422)
+# must not stop the rest of the setup.
+
+step "Powered by Netlify badge"
+if [ "$(json_field "$SITE_JSON" built_with_badge_enabled)" = "false" ]; then
+  say "  already off"
+else
+  code=$(curl -sS -X PATCH -o "$BADGE_JSON" -w '%{http_code}' \
+    -H "Authorization: Bearer $PAT" -H 'content-type: application/json' \
+    --data '{"built_with_badge_enabled":false}' "$API/sites/$SITE_ID" || true)
+  if [ "$code" = "200" ] && [ "$(json_field "$BADGE_JSON" built_with_badge_enabled)" = "false" ]; then
+    say "  turned off"
+  else
+    reason=$(json_field "$BADGE_JSON" message)
+    warn "could not turn the badge off (HTTP $code${reason:+: $reason})"
+    warn "  it is locked on Free plans; remove it under Project configuration -> General on a paid plan"
+  fi
 fi
 
 # --- 5. deploy ---------------------------------------------------------------
