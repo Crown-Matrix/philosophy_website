@@ -7,3 +7,4 @@ node_modules/
 !.env.example
 testing.env
 brand.new.tester.env
+.DS_Store
